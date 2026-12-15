@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(250)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40)
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const icon = this.tagName.toLowerCase() === 'svg'
+    const icon = this.tagName.toLowerCase() === 'svg' || this.getAttribute('data-state') === 'ongoing'
     return { x: icon ? 12 : 0, y: icon ? 14 : 0, left: icon ? 12 : 0, top: icon ? 14 : 0,
       width: icon ? 12 : 250, height: icon ? 12 : 40, right: icon ? 24 : 250, bottom: icon ? 26 : 40, toJSON: () => ({}) }
   })
@@ -30,13 +30,13 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', Observer)
 })
 afterEach(() => { dispose(); vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.innerHTML = ''; delete document.documentElement.dataset.lumina })
-const addRunningRow = () => {
+const addRunningRow = (markup = '<span data-state="ongoing" aria-hidden="true"><span></span></span>') => {
   const row = document.createElement('div')
   row.dataset.rowKey = 'session:handover'
   row.setAttribute('role', 'treeitem')
-  row.innerHTML = '<svg data-state="ongoing"></svg>'
+  row.innerHTML = markup
   document.body.append(row)
-  return row.querySelector('svg')!
+  return row.querySelector('[data-state="ongoing"]')!
 }
 
 describe('session first-frame handover', () => {
@@ -49,6 +49,12 @@ describe('session first-frame handover', () => {
     dispose()
     expect(spinner.hasAttribute('data-lumina-session-cloud-ready')).toBe(false)
     dispose = () => {}
+  })
+  it('still adopts the legacy svg spinner', async () => {
+    dispose = installSessionGalaxy()
+    const spinner = addRunningRow('<svg data-state="ongoing"></svg>')
+    for (let i = 0; i < 4; i++) await Promise.resolve()
+    expect(spinner.hasAttribute('data-lumina-session-cloud-ready')).toBe(true)
   })
   it('leaves the native indicator visible when the first cloud draw cannot succeed', async () => {
     state.drawable = false

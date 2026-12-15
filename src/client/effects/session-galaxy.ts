@@ -16,7 +16,7 @@ type ScenePhase = 'enter' | 'running' | 'exit'
 interface Scene {
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
-  spinner: SVGSVGElement | null
+  spinner: HTMLElement | null
   position: string
   x: number
   y: number
@@ -246,9 +246,9 @@ export function installSessionGalaxy(): () => void {
     scanQueued = false
     if (disposed) return
     let handover = false
-    const runningRows = new Map<HTMLElement, SVGSVGElement>()
+    const runningRows = new Map<HTMLElement, HTMLElement>()
     if (!prefersReducedMotion()) {
-      for (const spinner of document.querySelectorAll<SVGSVGElement>(cssSelector('sessionRunning'))) {
+      for (const spinner of document.querySelectorAll<HTMLElement>(cssSelector('sessionRunning'))) {
         const row = spinner.closest<HTMLElement>(cssSelector('sessionRow'))
         if (row) runningRows.set(row, spinner)
       }
@@ -270,7 +270,7 @@ export function installSessionGalaxy(): () => void {
         measureCloud(row, scene)
       }
       if (!spinner && scene.phase !== 'exit') {
-        const state = row.querySelector<SVGSVGElement>('svg[data-state]')?.dataset.state
+        const state = row.querySelector<HTMLElement>('[data-state]')?.dataset.state
         if (state && state !== 'ongoing') {
           remove(row, scene)
           continue

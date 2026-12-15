@@ -101,10 +101,13 @@ export const TARGETS: Readonly<Record<TargetId, TargetDefinition>> = {
   sessionRunning: {
     id: 'sessionRunning',
     kind: 'css',
+    // Since DSH 0.3 the running mark is a span (OngoingLoader) rather than an
+    // svg; older releases used an svg. Both carry data-state="ongoing".
     selectors: [
+      '[data-row-key^="session:"] [data-state="ongoing"]',
       '[data-row-key^="session:"] svg[data-state="ongoing"]',
     ],
-    validate: (element) => element.tagName.toLowerCase() === 'svg',
+    validate: (element) => element.getAttribute('data-state') === 'ongoing',
   },
 }
 
