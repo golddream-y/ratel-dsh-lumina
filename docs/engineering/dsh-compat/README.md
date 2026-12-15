@@ -6,16 +6,16 @@ Ratel Lumina 是宿主 DSH 的**增强层**，它的能力全部来自宿主：�
 
 ## 当前核查范围
 
-2026-11-06 对本机 DSH `0.2.2-rc.1` 执行只读核查，**50 项依赖全部命中**（必需 33 项，可选 17 项，缺失 0）。脚本检查的是已安装程序中的依赖名称、钩子和 token 标识，不证明动态挂载、渲染顺序或实际画面一定正确；完整验收仍使用受控页面与原生客户端。
+2026-12-15 对本机 DSH `0.3.0-rc.2` 执行只读核查，**50 项依赖全部命中**（必需 33 项，可选 17 项，缺失 0）。脚本检查的是已安装程序中的依赖名称、钩子和 token 标识，不证明动态挂载、渲染顺序或实际画面一定正确；完整验收仍使用受控页面与原生客户端。
 
-同轮把构建期 `@deepseek-ai/dsh-client-*` 类型包从 `0.2.1-rc.2` 对齐到 `0.2.2-rc.1`，漂移清零；`tsc --noEmit`、构建与 137 项测试均通过。对齐后 `@deepseek-ai/dsh-client-ui-primitives` 不再被解析，代码已不引用它（品牌美术改为包内生成）。
+同轮把构建期 `@deepseek-ai/dsh-client-*` 类型包从 `0.2.2-rc.3` 对齐到 `0.3.0-rc.2`，`@deepseek-ai/cordis` 升到 4.2.0，React 及其类型包对齐 19；`tsc --noEmit`、构建与 138 项测试均通过，客户端 bundle 仍只 require `react` 与 `react/jsx-runtime`。`@deepseek-ai/dsh-client-ui-primitives` 不再被解析，代码已不引用它（品牌美术改为包内生成）。
 
 ### 安装这些类型包要指定版本
 
 `@deepseek-ai/dsh-client-*` 在 npm 上的 **`latest` 是占位版本 `0.0.1-rc.1`**，真实版本挂在 `next` 标签下。裸写包名（或 `@latest`）会装到占位包，类型全错。必须显式锁定精确版本，或使用 `@next`：
 
 ```bash
-pnpm add -D @deepseek-ai/dsh-client-ui-slots@0.2.2-rc.1
+pnpm add -D @deepseek-ai/dsh-client-ui-slots@0.3.0-rc.2
 ```
 
 ## 目录结构

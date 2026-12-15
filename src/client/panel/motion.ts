@@ -2,7 +2,7 @@
 import { useEffect, useRef, type MouseEventHandler, type RefObject } from 'react'
 import { prefersReducedMotion, watchReducedMotion } from '../core/motion.ts'
 
-export function usePanelMotion(root: RefObject<HTMLDivElement>, enabled: boolean) {
+export function usePanelMotion(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
   const active = useRef(new Map<HTMLElement, () => void>())
   const clear = () => { for (const dispose of [...active.current.values()]) dispose() }
   useEffect(() => {
@@ -56,7 +56,7 @@ export function usePanelMotion(root: RefObject<HTMLDivElement>, enabled: boolean
  * @param root - the panel element that owns the groups.
  * @param signature - re-measure when any selection changes.
  */
-export function useSegmentIndicators(root: RefObject<HTMLElement>, signature: string) {
+export function useSegmentIndicators(root: RefObject<HTMLElement | null>, signature: string) {
   useEffect(() => {
     const container = root.current
     if (container === null) return

@@ -2,6 +2,10 @@
 
 ## 未发布
 
+### 兼容与打包
+
+- 兼容基线提升至 DeepSeek Harness 0.3：`engines.dsh` 与 `@deepseek-ai/dsh` peer 改为 `^0.3.0-rc.1`，覆盖 0.3.0-rc.1、0.3.0-rc.2 及 0.3.x，不含 0.2 与 0.4 预发布；`@deepseek-ai/cordis` 支持 4.2，React peer 对齐 19。
+
 ### 修复
 
 - 适配 DeepSeek Harness 0.3 的运行指示结构：侧栏会话的运行标记由 `svg[data-state="ongoing"]` 改为 `span[data-state="ongoing"]`，恢复运行中会话的星河、光团与原生指示隐藏；同时保留对旧版 svg 结构的支持。
