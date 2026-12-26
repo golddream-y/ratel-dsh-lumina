@@ -12,12 +12,13 @@ import { installComposerRibbon } from './effects/composer-ribbon.ts'
  * the module contract is narrow on purpose: `apply` and `inject` are exported
  * and nothing else.
  *
- * Two surfaces are registered here:
+ * Three surfaces are registered here:
  *
  * - the brand slots, which carry the motion itself;
  * - the settings page, which lets the user switch the effects off.
+ * - the optional team workspace, scoped to the active root conversation.
  *
- * Both read the same committed settings snapshot, so a change in the settings
+ * All read the same committed settings snapshot, so a change in the settings
  * page re-applies the effects without a reload.
  */
 
@@ -45,6 +46,7 @@ import { durationCss } from './style/tokens.ts'
 import { LuminaPanel } from './panel/LuminaPanel.tsx'
 import { panelCss } from './panel/styles.ts'
 import { en, zh, LUMINA_LOCALE_NAMESPACE } from './locales.ts'
+import { installTeam, type TeamContext } from './team/install.ts'
 
 /**
  * The slice of the client context Lumina actually uses.
@@ -54,7 +56,7 @@ import { en, zh, LUMINA_LOCALE_NAMESPACE } from './locales.ts'
  * releases. A local shape keeps the build free of a version-coupled type
  * dependency while still pinning the three services we consume.
  */
-export interface LuminaClientContext extends TransferServices {
+export interface LuminaClientContext extends TransferServices, TeamContext {
   /** The slot registry. */
   slots: {
     /**
@@ -338,12 +340,14 @@ function applyInner(ctx: LuminaClientContext): void {
   // A settings change re-applies the effects: the master switch, the brand
   // preset, and the per-effect switches all change what is installed.
   const unsubscribe = store.subscribe(render)
+  const disposeTeam = installTeam(ctx, store)
 
   // `ctx.effect` runs this callback immediately and collects the disposer it
   // returns. Returning the teardown is mandatory: passing it as the callback
   // itself tears the plugin down during apply.
   ctx.effect(() => () => {
     unsubscribe()
+    disposeTeam()
     disposeEffects?.()
     streaming.dispose()
     disposeSection()

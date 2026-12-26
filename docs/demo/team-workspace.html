@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>团队工作区 · Ratel Lumina 交互原型</title>
+  <link rel="icon" type="image/webp" href="../../assets/brand/lumina-icon.webp">
+  <link rel="stylesheet" href="team-workspace.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar" aria-label="会话列表">
+    <div class="windows"><i></i><i></i><i></i><button class="icon push" data-do="sidebar" aria-label="收起侧栏" data-icon="panel"></button></div>
+    <div class="wordmark"><img src="../../assets/deepseek-harness-logo-v2.svg" alt="DeepSeek Harness"></div>
+    <div class="nav-block">
+      <div class="new-chat"><i data-icon="new"></i>新会话</div>
+      <div><i data-icon="puzzle"></i>插件</div>
+      <div><i data-icon="clock"></i>自动化任务</div>
+      <div><i data-icon="grid"></i>更多</div>
+    </div>
+    <div class="workspace">工作区 <i class="push" data-icon="search"></i><i data-icon="tune"></i><i data-icon="folderAdd"></i></div>
+    <div class="history">
+      <h4><i data-icon="folder"></i>report-center</h4>
+      <div class="selected thread"><span class="beacon"></span>实现报表导出<i class="push" data-icon="team"></i></div>
+      <div>优化筛选项交互 <time>2 小时</time></div>
+      <div>报表权限校验 <time>昨天</time></div>
+      <h4><i data-icon="folder"></i>design-system</h4>
+      <div>更新表格组件 <time>昨天</time></div>
+      <div>暗色模式适配 <time>2 天</time></div>
+      <h4><i data-icon="folder"></i>ratel-lumina</h4>
+      <div>优化光绸质感 <time>3 天</time></div>
+      <div>检查动效性能 <time>4 天</time></div>
+    </div>
+    <button class="config" data-do="settings"><i data-icon="settings"></i>Lumina 设置<span class="push" data-icon="right"></span></button>
+  </aside>
+  <main class="chat">
+    <header>
+      <button class="icon unfold" data-do="sidebar" aria-label="展开侧栏" data-icon="panel"></button>
+      <strong>实现报表导出</strong>
+      <button class="team-entry" data-do="open" aria-label="打开团队" title="打开团队"><i data-icon="team"></i><span>团队</span><b>4</b></button>
+      <button class="icon" data-do="settings" aria-label="Lumina 设置" data-icon="settings"></button>
+    </header>
+    <div class="transcript scroll">
+      <div class="paper">
+        <div class="bubble">帮我给报表页加个 CSV 导出功能，支持按日期筛选。请前端、后端和测试一起做。</div>
+        <div class="author"><span class="whale"></span>主 Agent</div>
+        <p>我把工作拆成了四项。接口和测试数据可以并行准备。接口确定后，前端接入下载按钮，最后一起验证导出结果。</p>
+        <details><summary><i data-icon="files"></i>查看了 3 个文件 <i data-icon="right"></i></summary><pre>src/pages/reports/index.tsx
+src/services/reports.ts
+tests/reports/export.spec.ts</pre></details>
+        <details id="delegations"><summary><i data-icon="team"></i><span>已创建 3 个子智能体</span><i data-icon="right"></i></summary><p>接口开发、前端开发、测试</p></details>
+        <div class="code">
+          <div><i data-icon="code"></i>reports.ts <button class="icon push" data-do="copy" data-icon="copy" aria-label="复制代码"></button></div>
+          <pre><b>type</b> <em>ExportParams</em> = {
+  startDate: <em>string</em>
+  endDate: <em>string</em>
+  format: <span>'csv'</span>
+}</pre>
+        </div>
+        <p id="message"></p>
+      </div>
+    </div>
+    <div class="compose paper">
+      <div id="approval" tabindex="-1"></div>
+      <div class="prompt">
+        <textarea aria-label="主会话草稿" rows="2" placeholder="描述你想要构建的内容，/ 调用指令，@ 文件或对话"></textarea>
+        <div class="toolbar"><i data-icon="plus"></i><i data-icon="shield"></i><span>工作区内修改</span><i data-icon="down"></i>
+          <span class="push">DeepSeek-V4.1-Flash</span><i data-icon="down"></i><span class="send" title="仅预览草稿，不发送" data-icon="up"></span>
+        </div>
+      </div>
+      <div class="demo-note">交互原型 · 仅使用示例数据</div>
+    </div>
+  </main>
+  <aside id="desk" aria-label="团队工作区">
+    <div class="divider" role="separator" tabindex="0" aria-label="调整团队页宽度" aria-orientation="vertical" aria-controls="team-page"></div>
+    <div class="tabs">
+      <button data-do="team" class="team-tab"><i data-icon="team"></i>团队</button>
+      <div id="member-tab"></div>
+      <div class="scene push">
+        <button data-do="scene" aria-label="演示场景" aria-controls="scenes" aria-expanded="false"><i data-icon="play"></i><span>演示场景</span><i data-icon="down"></i></button>
+        <div id="scenes" hidden></div>
+      </div>
+      <button class="icon" data-icon="settings" data-do="settings" aria-label="Lumina 设置"></button>
+      <button class="icon" data-icon="maximize" data-do="full" aria-label="全屏"></button>
+      <button class="icon" data-icon="panelRight" data-do="close" aria-label="收起团队工作区"></button>
+    </div>
+    <div id="team-page" class="scroll">
+      <div class="intro">
+        <div>
+          <h1>团队概览</h1>
+          <div id="attention"></div>
+        </div>
+        <div class="graph-switch push" role="group" aria-label="关系图">
+          <button data-do="map" data-key="people" aria-pressed="true">成员关系</button>
+          <button data-do="map" data-key="tasks" aria-pressed="false">任务依赖</button>
+        </div>
+      </div>
+      <div class="split">
+        <section class="graph" aria-label="团队关系图">
+          <div id="diagram"></div>
+        </section>
+        <section class="inspector" aria-label="工作明细">
+          <div class="task-heading">
+            <h2>共享任务</h2>
+            <span id="count" class="push"></span>
+          </div>
+          <div id="assignment" hidden></div>
+          <div id="rows"></div>
+        </section>
+      </div>
+    </div>
+    <div id="member-page" class="scroll" hidden></div>
+  </aside>
+</div>
+<dialog aria-labelledby="settingsTitle">
+  <div class="dialog-top"><h2 id="settingsTitle">Lumina 设置</h2><button class="icon push" data-icon="close" data-do="dismiss" aria-label="关闭设置"></button></div>
+  <div class="identity">
+    <img src="../../assets/brand/lumina-icon.webp" alt="">
+    <div><strong>Ratel Lumina</strong><p>让开发变得更有趣。</p></div>
+    <button class="toggle push" data-do="toggle" data-key="all" role="switch" aria-label="启用 Lumina"></button>
+  </div>
+  <div id="switches"></div>
+  <fieldset class="auto-mode">
+    <legend>团队工作区 · 自动展开</legend>
+    <div>
+      <label><input name="auto" type="radio" value="manual"><span>手动</span></label>
+      <label><input name="auto" type="radio" value="smart" checked><span>智能</span></label>
+      <label><input name="auto" type="radio" value="always"><span>始终</span></label>
+    </div>
+    <p aria-live="polite"></p>
+  </fieldset>
+  <div class="tip">仅预览当前页面的变化，刷新可重置。原型不会更改客户端设置。</div>
+</dialog>
+<div class="toast" role="status" hidden></div>
+<script src="team-workspace.js"></script>
+</body>
+</html>

@@ -179,6 +179,35 @@ export function composerEditor(target: EventTarget | null): HTMLElement | null {
   return target instanceof Element ? target.closest<HTMLElement>('[data-composer-input]') : null
 }
 
+/** Empty, auto-focused Lexical editors retain focus after a send. The host
+ * exposes emptiness independently of the draft via its placeholder surface. */
+export function idleMainEditor(target: Element, root: string): boolean {
+  const input = composerEditor(target)
+  return !!input && input.closest('[data-conversation-session]')?.getAttribute('data-conversation-session') === root
+    && !input.closest('[data-sidebar-chat], [data-sidebar-right-session], [hidden]')
+    && !!input.closest('[data-input-scroll]')?.querySelector('[data-composer-placeholder]')
+}
+
+export function mainEditor(doc: Document, root: string): HTMLElement | undefined {
+  return composerEditors(doc).find(input =>
+    !input.closest('[data-sidebar-chat], [data-sidebar-right-session], [hidden]') &&
+    input.closest('[data-conversation-session]')?.getAttribute('data-conversation-session') === root)
+}
+
+/** A pending interaction can replace the editor. Never infer it from the card text or its position. */
+export function mainRequestCard(doc: Document, root: string, kind: string, key: string): HTMLElement | undefined {
+  const attribute = kind === 'approval' ? 'data-approval-key' : kind === 'question' ? 'data-question-key'
+    : kind === 'plan-review' ? 'data-plan-review-key' : undefined
+  if (!attribute || !key) return
+  for (const card of doc.querySelectorAll<HTMLElement>(`[${attribute}]`)) {
+    if (card.getAttribute(attribute) === key && !card.closest('[data-sidebar-chat], [data-sidebar-right-session], [hidden], [aria-hidden="true"]')
+      && card.closest('[data-conversation-session]')?.getAttribute('data-conversation-session') === root) {
+      return card.querySelector<HTMLElement>(':scope > section')
+        ?? card.querySelector('[data-approval-scroll]')?.parentElement ?? card
+    }
+  }
+}
+
 export function streamingText(node: Node): boolean {
   const parent = node.parentElement
   return !!parent?.closest('[data-streaming]') && !parent.closest('[data-composer-input], [aria-hidden="true"]')

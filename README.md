@@ -6,17 +6,21 @@ English · [中文](README.zh.md)
 
 [![npm package](assets/brand/npm-package.svg)](https://www.npmjs.com/package/@ratel-works/dsh-lumina) [![License: MIT](https://img.shields.io/badge/License-MIT-0969da?style=flat-square)](LICENSE)
 
-**Make development more fun.**
+**Make important changes easy to spot. Make development more fun.**
 
-Ratel Lumina is a visual and motion enhancement plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), available on desktop and Web / PWA clients. From navigation and running sessions to typing and sending, it adds a subtle layer of motion to everyday development.
+Ratel Lumina is a developer experience suite for AI development environments. One plugin brings an agent team workspace and customizable motion to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) on desktop, web and PWA.
 
-## Why Lumina
+## See what your agents are working on
 
-- **Connected interactions.** Panels, menus, dialogs and message transitions flow together, while light and color bring running sessions to life.
-- **Your own style.** Choose the brand finish, colors, motion intensity and send effect. Each effect can be switched off individually.
-- **Native browser capabilities.** No additional animation framework, with support for system reduced-motion preferences.
+In the main chat, open **Start → Agent team** in the right sidebar. When the session has local subagents or teamwork is enabled, you can also select **Team** in the chat header.
 
-Lumina does not change models, requests or message content, delay submission, or block typing, clicking and selection.
+- **Who’s active?** A halo around the lead agent and flowing ribbons highlight active branches. See all assignments by default. Select a member to filter the list, then select them again to clear the filter.
+- **What’s blocked?** With teamwork enabled in DSH, expand a shared task to see its owner, unfinished prerequisites and the tasks that depend on it.
+- **Need more detail?** Open a member’s chat from their assignment. The workspace shows information from DSH. Approvals, messages and stop controls stay in the native interface.
+
+## Bring motion to everyday actions
+
+Glowing orbs mark running sessions in the sidebar. A glass ribbon unfolds around the composer in a new chat. When you send a message, a streak of light follows it into the conversation. Choose your colors, motion intensity and send transition. Lumina leaves models, requests and message content unchanged.
 
 ## Install and update
 
@@ -34,11 +38,11 @@ Replace `<profile>` with the profile you use: typically `desktop` for the deskto
 
 ## Settings
 
-Open **Lumina / 流光** in DSH settings. Saved changes apply immediately, without restarting.
+Open **Lumina / 流光** in DSH settings. Changes take effect without restarting.
 
-- **Effects and style.** Choose colors, motion intensity and a send effect, or turn individual effects off.
-- **Performance and quality.** Choose **Performance**, **Balanced**, **Quality** or **Ultra**; Balanced is the default. Profiles adjust drawing frequency, resolution and detail independently of motion intensity. Hover or focus a profile button to see its parameters. Frame rates are limits, not guarantees, and depend on your device and display.
-- **Turning motion off.** The master switch restores the original interface. When system reduced motion is enabled, Lumina reduces or disables animations automatically.
+- **Team workspace** is on by default. In **Smart** mode, the first local subagent or shared task opens the workspace if the sidebar is free. If you’re typing or using another tool, you’ll just see a hint. You can also choose **Manual** or **Always**.
+- **Team animations** can be turned off while assignments, statuses and dependencies stay visible. Lumina also respects the system’s reduced-motion setting.
+- **Performance and quality** profiles include **Smooth**, **Balanced** (default), **Crisp** and **Ultra**. Hover or focus a profile to see its frame rate limit, resolution and detail settings.
 
 ## Support
 
@@ -60,8 +64,8 @@ This is a plugin I built for myself, released in the open. The whole point is to
 ```sh
 npm install
 npm run typecheck
-npm test
 npm run build
+npm test
 npm run install:local -- web
 ```
 

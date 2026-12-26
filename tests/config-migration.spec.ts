@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { parseConfig } from '../src/client/core/config.ts'
 
+describe('team workspace preferences', () => {
+  it('adds team defaults to existing settings and rejects invalid fields independently', () => {
+    const legacy = { version: 1, master: false, effects: { panelMotion: false, sendTransition: 'liquid' } }
+    for (const extra of [{}, { teamWorkspace: 0, teamMotion: 'false', teamAutoOpen: 'sometimes' }]) {
+      expect(parseConfig(JSON.stringify({ ...legacy, ...extra }))).toMatchObject({
+        ...legacy, teamWorkspace: true, teamAutoOpen: 'smart', teamMotion: true,
+      })
+    }
+  })
+  it.each(['manual', 'smart', 'always'])('retains %s and motion choices while disabled', teamAutoOpen => {
+    const stored = { version: 1, teamWorkspace: false, teamAutoOpen, teamMotion: false }
+    expect(parseConfig(JSON.stringify(stored))).toMatchObject(stored)
+  })
+})
+
 describe('independent navigation effect migration', () => {
   it('preserves the old disabled navigation intent', () => {
     const config = parseConfig(JSON.stringify({version:1,effects:{sessionActivity:false,sendTransition:'ghost'}}))

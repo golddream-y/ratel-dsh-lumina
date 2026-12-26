@@ -125,6 +125,9 @@ export function panelCss(): string {
   outline-offset: 1px;
 }
 .lumina-segment:disabled { opacity: .45; cursor: default; }
+[data-lumina-team-settings] .lumina-segment { flex: 1; }
+[data-lumina-team-settings] .lumina-field { margin-block: 4px; }
+[data-lumina-team-settings] .lumina-field .lumina-row-hint { min-height: 3em; }
 
 .lumina-switch {
   appearance: none; position: relative; display: inline-block;

@@ -7,6 +7,8 @@ import { resolve, extname, sep, dirname, relative } from 'node:path'
 const root = resolve('docs/demo')
 const port = Number(process.env.LUMINA_DEMO_PORT ?? 8766)
 const assets = {
+  '/assets/deepseek-harness-logo-v2.svg': resolve('assets/deepseek-harness-logo-v2.svg'),
+  '/assets/brand/lumina-icon.webp': resolve('assets/brand/lumina-icon.webp'),
   '/__lumina/optical-banner.png': resolve('assets/readme/hero-zh-CN-optical-v2.png'),
   '/__lumina/client.js': resolve('lib/client.js'),
   '/__lumina/silk-study.svg': resolve('assets/motion/silk-study.svg'),

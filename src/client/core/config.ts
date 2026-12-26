@@ -23,6 +23,10 @@ export type BrandPreset = 'ratel' | 'deepseek'
 /** Motion intensity tiers; maps to a duration multiplier. */
 export type Intensity = 'subtle' | 'normal' | 'vivid'
 
+/** A display preference, independent of DSH's team feature and task state. */
+export const TEAM_AUTO_OPEN_MODES = ['manual', 'smart', 'always'] as const
+export type TeamAutoOpen = (typeof TEAM_AUTO_OPEN_MODES)[number]
+
 /**
  * The send transition modes.
  *
@@ -57,6 +61,9 @@ export interface EffectFlags {
 export interface LuminaConfig {
   readonly version: number
   readonly master: boolean
+  readonly teamWorkspace: boolean
+  readonly teamAutoOpen: TeamAutoOpen
+  readonly teamMotion: boolean
   readonly brand: BrandPreset
   readonly effects: EffectFlags
   readonly performance: { readonly profile: PerformanceProfile }
@@ -67,6 +74,9 @@ export interface LuminaConfig {
 export const DEFAULT_CONFIG: LuminaConfig = {
   version: SCHEMA_VERSION,
   master: true,
+  teamWorkspace: true,
+  teamAutoOpen: 'smart',
+  teamMotion: true,
   brand: 'deepseek',
   effects: {
     brand: true,
@@ -162,6 +172,9 @@ export function parseConfig(raw: string | null): LuminaConfig {
   return {
     version: SCHEMA_VERSION,
     master: readBoolean(parsed.master, DEFAULT_CONFIG.master),
+    teamWorkspace: readBoolean(parsed.teamWorkspace, DEFAULT_CONFIG.teamWorkspace),
+    teamAutoOpen: TEAM_AUTO_OPEN_MODES.find(mode => mode === parsed.teamAutoOpen) ?? DEFAULT_CONFIG.teamAutoOpen,
+    teamMotion: readBoolean(parsed.teamMotion, DEFAULT_CONFIG.teamMotion),
     brand: readBrand(parsed.brand),
     effects: readEffects(parsed.effects),
     intensity: readIntensity(parsed.intensity),

@@ -14,6 +14,8 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import * as React from 'react'
+import * as jsxRuntime from 'react/jsx-runtime'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const ARTIFACT = resolve(process.cwd(), 'lib/client.js')
@@ -60,13 +62,9 @@ function createRequire(): { require: (spec: string) => unknown; requested: strin
   const requested: string[] = []
   const require = (spec: string): unknown => {
     requested.push(spec)
-    if (spec === 'react') {
-      return { createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }) }
-    }
-    if (spec === 'react/jsx-runtime') {
-      const element = (type: unknown, props: unknown, key: unknown) => ({ type, props, key })
-      return { jsx: element, jsxs: element, Fragment: Symbol.for('react.fragment') }
-    }
+    // Use the real module table for memoized components and error boundaries.
+    if (spec === 'react') return React
+    if (spec === 'react/jsx-runtime') return jsxRuntime
     throw new Error(`unexpected require: ${spec}`)
   }
   return { require, requested }

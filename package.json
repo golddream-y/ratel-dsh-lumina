@@ -1,7 +1,7 @@
 {
   "name": "@ratel-works/dsh-lumina",
-  "version": "1.2.3",
-  "description": "Make development more fun. A subtle layer of motion for DeepSeek Harness, with customizable visual effects and reduced-motion support.",
+  "version": "1.3.0",
+  "description": "A developer experience suite for DeepSeek Harness with an agent overview, shared task dependencies in team mode and customizable motion.",
   "license": "MIT",
   "type": "module",
   "main": "./lib/index.js",
@@ -50,8 +50,8 @@
     "catalog": {
       "category": "ui",
       "summary": {
-        "en": "Make development more fun. A subtle layer of motion for DeepSeek Harness, with customizable effects and reduced-motion support.",
-        "zh": "让开发，有趣一点。为 DeepSeek Harness 添一层恰到好处的动效，支持效果调整并跟随系统「减少动态效果」。"
+        "en": "A developer experience suite for DeepSeek Harness with an agent overview, shared task dependencies in team mode and customizable motion.",
+        "zh": "为 DeepSeek Harness 打造的开发体验增强套件。在右栏查看 Agent 分工与运行状态，开启团队协作后可追踪共享任务依赖。支持自定义动效与减少动态效果。"
       },
       "capabilities": [
         "slots",
@@ -118,6 +118,8 @@
     "dsh-plugin",
     "deepseek-harness",
     "dsh",
+    "agent-team",
+    "developer-experience",
     "motion",
     "ui",
     "lumina",

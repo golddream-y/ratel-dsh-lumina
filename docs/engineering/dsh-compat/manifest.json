@@ -2,8 +2,8 @@
   "schema": 1,
   "about": "Ratel Lumina 对 DSH 宿主能力的全部依赖。每次 DSH 升级后由 tools/check-dsh-compat.mjs 逐条核对；新增或修改依赖时必须同步本文件。",
   "verified": {
-    "version": "0.3.0-rc.2",
-    "checkedAt": "2026-12-15T09:36:08.634Z",
+    "version": "0.3.0-rc.5",
+    "checkedAt": "2026-12-26T16:51:20.232Z",
     "missing": []
   },
   "checks": [
@@ -526,6 +526,166 @@
         "toolMotion"
       ],
       "why": "Bash 标题独立适配；只匹配 bash 类型"
+    },
+    {
+      "id": "slot.team-header",
+      "category": "slot",
+      "pattern": "conversation.session.header.utilities",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "主会话标题栏的团队快捷入口"
+    },
+    {
+      "id": "slot.team-panel",
+      "category": "slot",
+      "pattern": "sidebar.right.pane.tab",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "右栏团队工作区的内容插槽"
+    },
+    {
+      "id": "service.team-sidebar",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "读取当前会话和右栏占用状态，打开或收起团队页",
+      "regex": "[\"'`]sidebarRight[\"'`]"
+    },
+    {
+      "id": "service.team-tabs",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "注册团队标签页与开始页入口",
+      "regex": "[\"'`]sidebarRightTabs[\"'`]"
+    },
+    {
+      "id": "service.team-connection",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "连接中断时暂停跳转和自动展开",
+      "regex": "[\"'`]connection[\"'`]"
+    },
+    {
+      "id": "service.team-workspace",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "打开 DSH 原生成员会话",
+      "regex": "[\"'`]uiWorkspace[\"'`]"
+    },
+    {
+      "id": "service.team-members",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "读取当前团队的成员目录",
+      "regex": "[\"'`]subagentCatalog[\"'`]"
+    },
+    {
+      "id": "service.team-tasks",
+      "category": "service",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "区分普通委派和团队协作，读取共享任务与依赖",
+      "regex": "[\"'`]agentTeam[\"'`]"
+    },
+    {
+      "id": "hook.team-input",
+      "category": "dom-hook",
+      "pattern": "data-input-scroll",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "定位主输入框中的占位内容"
+    },
+    {
+      "id": "hook.team-placeholder",
+      "category": "dom-hook",
+      "pattern": "data-composer-placeholder",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "仅在主输入框为空时允许自动展开"
+    },
+    {
+      "id": "hook.team-side-chat",
+      "category": "dom-hook",
+      "pattern": "data-sidebar-chat",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "排除侧栏会话输入框和请求卡片"
+    },
+    {
+      "id": "hook.team-side-session",
+      "category": "dom-hook",
+      "pattern": "data-sidebar-right-session",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "排除右栏子会话中的内容"
+    },
+    {
+      "id": "hook.team-approval",
+      "category": "dom-hook",
+      "pattern": "data-approval-key",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "定位主会话当前审批"
+    },
+    {
+      "id": "hook.team-question",
+      "category": "dom-hook",
+      "pattern": "data-question-key",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "定位主会话当前问题"
+    },
+    {
+      "id": "hook.team-plan",
+      "category": "dom-hook",
+      "pattern": "data-plan-review-key",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "定位主会话当前计划评审"
+    },
+    {
+      "id": "hook.team-approval-scroll",
+      "category": "dom-hook",
+      "pattern": "data-approval-scroll",
+      "required": false,
+      "usedBy": [
+        "teamWorkspace"
+      ],
+      "why": "定位审批正文"
     }
   ]
 }

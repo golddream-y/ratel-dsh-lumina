@@ -91,7 +91,7 @@ describe('settings panel', () => {
   it('renders the master switch, every effect row and the five send modes', () => {
     render(DEFAULT_CONFIG)
     // The send transition is a mode selector, not a switch, so it has no checkbox.
-    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(15)
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(17)
     expect(container.textContent).toContain('effectBrand')
     expect(container.textContent).toContain('effectHero')
     expect(container.textContent).toContain('effectSendTransfer')
@@ -99,6 +99,43 @@ describe('settings panel', () => {
     for (const mode of ['transferModeOff', 'transferModeLiquid', 'transferModeFlow', 'transferModeDissolve', 'transferModeGhost']) {
       expect(container.textContent).toContain(mode)
     }
+  })
+
+  it('stages the team opening preference and moves focus with arrow keys', () => {
+    const saves = render(DEFAULT_CONFIG)
+    const group = container.querySelector('[role="radiogroup"][aria-label="teamAutoOpen"]')!
+    const options = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+    expect(options.map(option => option.textContent)).toEqual(['teamAutoOpen_manual', 'teamAutoOpen_smart', 'teamAutoOpen_always'])
+    expect(options[1]?.getAttribute('aria-checked')).toBe('true')
+    act(() => {
+      options[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(options[2])
+    expect(options[2]?.getAttribute('aria-checked')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toBe('teamAutoOpenHint_always')
+    expect(saves).toHaveLength(0)
+    clickButton('cancel')
+    expect(options[1]?.getAttribute('aria-checked')).toBe('true')
+    clickButton('teamAutoOpen_manual')
+    clickButton('save')
+    expect(saves[0]).toMatchObject({ teamAutoOpen: 'manual', teamWorkspace: true, teamMotion: true })
+  })
+
+  it('disables the team controls without clearing their preferences or changing other effects', () => {
+    const saves = render({ ...DEFAULT_CONFIG, teamAutoOpen: 'always' })
+    const team = switchFor('teamWorkspace')
+    const motion = switchFor('teamMotion')
+    const options = container.querySelectorAll<HTMLButtonElement>('[data-lumina-team-settings] button')
+    act(() => motion.click())
+    expect(team.checked).toBe(true)
+    expect(switchFor('effectPanelMotion').checked).toBe(true)
+    act(() => team.click())
+    expect(motion.disabled).toBe(true)
+    expect([...options].every(option => option.disabled)).toBe(true)
+    expect(options[2]?.getAttribute('aria-checked')).toBe('true')
+    expect(saves).toHaveLength(0)
+    clickButton('save')
+    expect(saves[0]).toMatchObject({ teamWorkspace: false, teamMotion: false, teamAutoOpen: 'always', effects: DEFAULT_CONFIG.effects })
   })
 
   it('keeps an edit in the draft until the user saves', () => {
@@ -173,6 +210,9 @@ describe('settings panel', () => {
       master.click()
     })
     expect(switchFor('effectBrand').disabled).toBe(true)
+    expect(switchFor('teamWorkspace').disabled).toBe(true)
+    expect(switchFor('teamMotion').disabled).toBe(true)
+    expect(container.querySelectorAll('[data-lumina-team-settings] button:disabled')).toHaveLength(3)
   })
   it('stages the performance preset, saves it, and cancels later draft edits', () => {
     const saves = render(DEFAULT_CONFIG)

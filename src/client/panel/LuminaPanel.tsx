@@ -1,6 +1,7 @@
 import { usePanelMotion, useSegmentIndicators } from './motion.ts'
 import { getMotionStatus, subscribeMotionStatus } from '../core/frame-scheduler.ts'
 import { PerformanceSettings } from './PerformanceSettings.tsx'
+import { TeamSettings } from './TeamSettings.tsx'
 /**
  * The Lumina settings page.
  *
@@ -74,6 +75,7 @@ const GROUPS = [
  */
 function sameConfig(left: LuminaConfig, right: LuminaConfig): boolean {
   if (left.master !== right.master) return false
+  if (left.teamWorkspace !== right.teamWorkspace || left.teamAutoOpen !== right.teamAutoOpen || left.teamMotion !== right.teamMotion) return false
   if (left.brand !== right.brand) return false
   if (left.intensity !== right.intensity) return false
   if (left.performance.profile !== right.performance.profile) return false
@@ -97,7 +99,7 @@ export function LuminaPanel(props: LuminaPanelProps) {
   const base = useRef<LuminaConfig>(saved)
   const panelRoot = useRef<HTMLDivElement>(null)
   const feedback = usePanelMotion(panelRoot, draft.master)
-  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.intensity}|${draft.performance.profile}|${draft.effects.sendTransition}`)
+  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.intensity}|${draft.performance.profile}|${draft.teamAutoOpen}|${draft.effects.sendTransition}`)
 
   // A commit made elsewhere replaces the committed snapshot under us. Keep the
   // base in step so the conflict flag means "the stored value moved", not
@@ -216,6 +218,8 @@ export function LuminaPanel(props: LuminaPanelProps) {
         <PerformanceSettings value={draft.performance.profile} disabled={!draft.master} t={t} bare
           onChange={profile => edit({ performance: { profile } })} />
       </section>
+
+      <TeamSettings draft={draft} edit={edit} t={t} />
 
       {GROUPS.map(group => (
         <section className="lumina-section" key={group.title}>
