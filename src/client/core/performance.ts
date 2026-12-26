@@ -11,16 +11,14 @@ export interface RenderBudget {
   readonly cloudSteps: number
   readonly ribbonDpr: number
   readonly ribbonPixels: number
-  readonly ribbonSamples: 1 | 4
-  readonly ribbonColumns: number
   readonly heroParticles: number
   readonly heroDpr: number
 }
 export const RENDER_BUDGETS: Readonly<Record<PerformanceProfile, Readonly<RenderBudget>>> = {
-  performance: { backgroundFps: 30, interactionFps: 60, galaxyDpr: 1, stars: 28, filaments: 6, cloudResolution: 32, cloudSteps: 24, ribbonDpr: 1, ribbonPixels: 1_000_000, ribbonSamples: 1, ribbonColumns: 128, heroParticles: 1000, heroDpr: 1 },
-  balanced: { backgroundFps: 40, interactionFps: 60, galaxyDpr: 1.25, stars: 44, filaments: 10, cloudResolution: 40, cloudSteps: 32, ribbonDpr: 1.5, ribbonPixels: 1_600_000, ribbonSamples: 4, ribbonColumns: 192, heroParticles: 1600, heroDpr: 1.5 },
-  quality: { backgroundFps: 60, interactionFps: 90, galaxyDpr: 1.5, stars: 56, filaments: 12, cloudResolution: 48, cloudSteps: 40, ribbonDpr: 2, ribbonPixels: 2_400_000, ribbonSamples: 4, ribbonColumns: 256, heroParticles: 2400, heroDpr: 1.5 },
-  ultra: { backgroundFps: 90, interactionFps: 120, galaxyDpr: 2, stars: 72, filaments: 14, cloudResolution: 64, cloudSteps: 48, ribbonDpr: 2, ribbonPixels: 3_200_000, ribbonSamples: 4, ribbonColumns: 320, heroParticles: 3000, heroDpr: 2 },
+  performance: { backgroundFps: 30, interactionFps: 60, galaxyDpr: 1, stars: 28, filaments: 6, cloudResolution: 32, cloudSteps: 24, ribbonDpr: 1, ribbonPixels: 1_000_000, heroParticles: 1000, heroDpr: 1 },
+  balanced: { backgroundFps: 40, interactionFps: 60, galaxyDpr: 1.25, stars: 44, filaments: 10, cloudResolution: 40, cloudSteps: 32, ribbonDpr: 1.5, ribbonPixels: 1_600_000, heroParticles: 1600, heroDpr: 1.5 },
+  quality: { backgroundFps: 60, interactionFps: 90, galaxyDpr: 1.5, stars: 56, filaments: 12, cloudResolution: 48, cloudSteps: 40, ribbonDpr: 2, ribbonPixels: 2_300_000, heroParticles: 2400, heroDpr: 1.5 },
+  ultra: { backgroundFps: 90, interactionFps: 120, galaxyDpr: 2, stars: 72, filaments: 14, cloudResolution: 64, cloudSteps: 48, ribbonDpr: 2, ribbonPixels: 2_300_000, heroParticles: 3000, heroDpr: 2 },
 }
 export function readPerformanceProfile(value: unknown): PerformanceProfile {
   return PERFORMANCE_PROFILES.includes(value as PerformanceProfile) ? value as PerformanceProfile : 'balanced'
@@ -34,3 +32,6 @@ export const SESSION_CLOUD_RESOURCE_BUDGET = { maxTextureSize: 64 } as const
 
 /** CSS tool decoration shares the same small concurrency cap in all profiles. */
 export const TOOL_MOTION_BUDGET = { visible: 2, tracked: 128 } as const
+
+/** V57 surface topology is shared by all tiers. */
+export const RIBBON_GLASS = { samples: 4, columns: 156, rows: 72, layers: 10, bloomLevels: 5 } as const

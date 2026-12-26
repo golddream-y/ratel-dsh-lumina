@@ -18,3 +18,14 @@ describe('ribbon compositor footprint',()=>{
     expect(ribbonViewport(800,50,{x:20,y:0,width:760,height:40})).toBeNull()
   })
 })
+
+it('centres the V57 frame on the composer bottom before clipping it to the screen',()=>{
+  const card={x:260,y:470,width:680,height:120}
+  const desk={x:0,y:0,width:1200,height:640}
+  const view=ribbonViewport(1200,640,card,desk)!
+  expect(view.frame.width/view.frame.height).toBeCloseTo(3.28)
+  expect(view.frame.x+view.frame.width/2).toBe(card.x+card.width/2)
+  expect(view.frame.y+view.frame.height/2).toBeCloseTo(card.y+card.height)
+  expect(view.y+view.height).toBe(640)
+  expect(view.height).toBeLessThan(view.frame.height)
+})

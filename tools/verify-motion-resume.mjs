@@ -1,4 +1,5 @@
 /** Production bundle + native GPU resources on a controlled page, not macOS lifecycle acceptance. */
+import { reactScript } from './fixture-react.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -26,7 +27,7 @@ try {
   const api=navigator.gpu,requestAdapter=api.requestAdapter.bind(api);api.requestAdapter=async(...args)=>{const adapter=await requestAdapter(...args);if(!adapter)return null;const requestDevice=adapter.requestDevice.bind(adapter);adapter.requestDevice=async(...options)=>{const device=await requestDevice(...options),i=devices.length;devices.push(device);submits.push(0);queues.set(device.queue,i);return device};return adapter};
   localStorage.setItem('ratel-lumina/settings/v1',JSON.stringify({version:1,effects:{hero:false,caret:false,sendTransition:'off',typeWave:false}}));</script></body></html>`}))
   await page.goto('http://127.0.0.1:8759/')
-  await page.addScriptTag({content:fs.readFileSync('node_modules/react/umd/react.production.min.js','utf8')})
+  await page.addScriptTag({content:reactScript})
   await page.addScriptTag({content:fs.readFileSync('lib/client.js','utf8')})
   await page.evaluate(()=>{
     const plugin=registration.factory(s=>s==='react'?React:{jsx:(t,p)=>React.createElement(t,p),jsxs:(t,p)=>React.createElement(t,p),Fragment:React.Fragment})
@@ -43,8 +44,11 @@ try {
   const galaxy=()=>page.locator('.lumina-session-galaxy').evaluate(canvas=>canvas.toDataURL())
   const firstImage=await galaxy();await page.waitForTimeout(250);assert.notEqual(await galaxy(),firstImage,'running scene is static')
   for(let i=0;i<3;i++){
-    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.waitForTimeout(60)
-    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForTimeout(60)
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+    const paused=await state();await page.waitForTimeout(120)
+    assert.deepEqual((await state()).submits,paused.submits,'blurred ribbon still submits GPU work')
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+    await page.waitForFunction(n=>submits.at(-1)>n,paused.submits.at(-1))
   }
   await ready();assert.equal((await state()).devices,before.devices,'ordinary focus switches recreated the device')
   await page.evaluate(()=>setHidden(true));await page.waitForTimeout(100)

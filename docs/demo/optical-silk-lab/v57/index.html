@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>光绸 · V57 · Ratel Lumina</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../v56/dsh/study.css">
+  <link rel="stylesheet" href="./study.css">
+  <!-- Only the labelled WebGPU module resolves the experimental mesh and material. -->
+  <script type="importmap">
+    {
+      "scopes": {
+        "/__lumina/source/effects/optical-silk/renderer.js?crystal": {
+          "/__lumina/source/effects/optical-silk/geometry.js": "./geometry.js",
+          "/__lumina/source/effects/composer-ribbon-art-shaders.js": "./shaders.js"
+        }
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="identity">
+      <svg viewBox="0 0 40 24" stroke-width="2.4" aria-hidden="true">
+        <path d="M1 8C17-10 23 31 39 12" stroke="#4883ff"/><path d="M1 14C18-3 24 32 39 17" stroke="#ff8979"/>
+      </svg>
+      <strong>光绸</strong><span>材质对照</span>
+    </div>
+    <div class="tabs" role="group" aria-label="版本对照">
+      <button data-mode="client">客户端</button>
+      <button data-mode="crystal">实验版 V57</button>
+      <button data-mode="banner">Banner</button>
+    </div>
+    <div class="actions">
+      <button id="solo" aria-pressed="false">隐藏输入框</button>
+      <button id="theme" class="square" aria-label="深色背景" aria-pressed="false" title="切换深浅色">
+        <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="window" data-lit>
+    <div class="desk">
+      <div id="dock">
+        <canvas aria-hidden="true"></canvas>
+        <div class="stack">
+          <h1><i class="whale"></i>探索未至之境<small>预览版</small></h1>
+          <div class="presets">
+            <svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v2M3 19l2-7a2 2 0 0 1 2-1h14a1 1 0 0 1 1 1l-2 7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></svg>
+            rate-dsh-lumina <span>⌄</span>
+            <svg viewBox="0 0 24 24"><path d="M7 18h10M4 14a8 8 0 0 1 5-9m6 0a8 8 0 0 1 5 9"/><circle cx="12" cy="5" r="3"/><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/></svg>
+            标准模式 <span>⌄</span>
+          </div>
+          <div class="composer">
+            <textarea readonly tabindex="-1" aria-label="输入框示意" placeholder="描述你想要构建的内容，/ 调用指令，@ 文件或对话"></textarea>
+            <div class="tools">
+              <i><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></i>
+              <span><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 10h8m-8 4h5"/></svg>工作区内修改  ⌄</span>
+              <span>DeepSeek V4.1 Flash  ⌄</span>
+              <i id="send"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <img id="reference" alt="README 中文 Banner 原图" hidden>
+    <p role="status"></p>
+  </main>
+  <footer>
+    <button id="play">暂停</button>
+    <input type="range" min="0" step=".01" value="0" aria-label="光绸时间">
+    <output>0.00 s</output>
+    <button id="reset">重播入场</button>
+  </footer>
+  <script type="module" src="./study.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
-/** Actual installed bundle: fresh defaults and 0.7.0 persisted preferences. */
+/** Actual installed bundle: fresh defaults and previously persisted preferences. */
+import { reactScript } from './fixture-react.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {execFileSync} from 'node:child_process'
@@ -15,7 +16,7 @@ try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message))
  await page.route('http://127.0.0.1:8757/**',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><script>window.__ModuleLoader__={load:r=>window.registration=r}</script></body></html>'}))
  await page.goto('http://127.0.0.1:8757/')
- await page.addScriptTag({content:fs.readFileSync('node_modules/react/umd/react.production.min.js','utf8')})
+ await page.addScriptTag({content:reactScript})
  const load=async(source,seed)=>{
   await page.evaluate(seed=>{
    if(seed===null)localStorage.removeItem('ratel-lumina/settings/v1')
@@ -34,17 +35,20 @@ try{
   })
  }
  const fresh=await load(candidate,null)
- assert.equal(fresh.master,true);assert.equal(fresh.performance.profile,'balanced');assert.equal(fresh.effects.sendTransition,'flow')
+ assert.equal(fresh.master,true);assert.equal(fresh.effects.composerRibbon,true);assert.equal(fresh.performance.profile,'balanced');assert.equal(fresh.effects.sendTransition,'flow')
  for(const key of ['dialogMotion','menuMotion','sessionSelection'])assert.equal(fresh.effects[key],true)
- const seed={version:1,master:false,brand:'ratel',intensity:'vivid',effects:{brand:false,composerGlow:false,press:false,hero:false,sessionActivity:false,sendTransition:'ghost'}}
+ const seed={version:1,master:false,brand:'ratel',intensity:'vivid',performance:{profile:'quality'},effects:{brand:false,composerRibbon:false,composerGlow:false,press:false,hero:false,sessionActivity:false,sendTransition:'ghost'}}
  const old=await load(previous,seed)
- const upgraded=await load(candidate)
+ const upgraded=await load(candidate,old)
+ const legacy=await load(candidate,{...seed,performance:undefined})
+ assert.equal(legacy.performance.profile,'balanced')
  for(const key of ['version','master','brand','intensity'])assert.equal(upgraded[key],old[key])
  for(const [key,value]of Object.entries(old.effects))assert.equal(upgraded.effects[key],value,key)
- assert.equal(upgraded.performance.profile,'balanced')
+ assert.equal(upgraded.performance.profile,'quality')
+ assert.equal(upgraded.effects.composerRibbon,false)
  for(const key of ['dialogMotion','menuMotion','sessionSelection'])assert.equal(upgraded.effects[key],false)
  assert.deepEqual(errors,[])
- const out=path.resolve('.local/diagnostics/2026-10-26-release-1.0.0');fs.mkdirSync(out,{recursive:true})
+ const out=path.resolve(process.env.LUMINA_EVIDENCE_DIR || '.local/diagnostics/'+new Date().toISOString().slice(0,10)+'-release');fs.mkdirSync(out,{recursive:true})
  fs.writeFileSync(path.join(out,'fresh-upgrade.json'),JSON.stringify({fresh,old,upgraded,errors},null,2))
  console.log(JSON.stringify({fresh:true,upgrade:true,preferencesRetained:true,newDefaults:true,cleanup:true,errors}))
 }finally{await browser.close()}

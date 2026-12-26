@@ -1,19 +1,32 @@
 /** Local design preview with the actual client bundle, React supplied by devDependencies. */
+import { reactScript, reactDomScript } from './fixture-react.mjs'
 import ts from 'typescript'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep, dirname, relative } from 'node:path'
 const root = resolve('docs/demo')
+const port = Number(process.env.LUMINA_DEMO_PORT ?? 8766)
 const assets = {
+  '/__lumina/optical-banner.png': resolve('assets/readme/hero-zh-CN-optical-v2.png'),
   '/__lumina/client.js': resolve('lib/client.js'),
   '/__lumina/silk-study.svg': resolve('assets/motion/silk-study.svg'),
+  '/__lumina/brand.svg': resolve('assets/deepseek-harness-logo-v2.svg'),
   '/__lumina/reference.webp': resolve('assets/readme/hero-zh-CN.webp'),
-  '/__lumina/react.js': resolve('node_modules/react/umd/react.production.min.js'),
-  '/__lumina/react-dom.js': resolve('node_modules/react-dom/umd/react-dom.production.min.js'),
 }
 createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://localhost')
+    if (url.pathname === '/__lumina/react.js' || url.pathname === '/__lumina/react-dom.js') {
+      response.writeHead(200, {'Content-Type':'text/javascript'}).end(url.pathname.endsWith('/react.js') ? reactScript : reactDomScript)
+      return
+    }
+    if (url.pathname.startsWith('/__lumina/source/effects/optical-silk/')) {
+      const name = url.pathname.split('/').pop()
+      if (!/^[a-z-]+\.js$/.test(name)) { response.writeHead(403).end(); return }
+      const module = await readFile(resolve('src/client/effects/optical-silk',name),'utf8')
+      response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(module.replace(/\.ts'/g, ".js'"))
+      return
+    }
     if(url.pathname.startsWith('/__lumina/source/')) {
       const sourceRoot=resolve('src/client')
       const sourcePath=resolve(sourceRoot,decodeURIComponent(url.pathname.slice('/__lumina/source/'.length)).replace(/\.js$/,'.ts'))
@@ -22,7 +35,11 @@ createServer(async (request, response) => {
       const result=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext}})
       response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(result.outputText);return
     }
-    const shared = {'/__lumina/ribbon-art.js':'src/client/effects/composer-ribbon-art.generated.ts','/__lumina/ribbon-art-shaders.js':'src/client/effects/composer-ribbon-art-shaders.ts','/__lumina/ribbon-renderer.js':'src/client/effects/composer-ribbon-renderer.ts','/__lumina/session-galaxy-painter.js':'src/client/effects/session-galaxy-painter.ts','/__lumina/tokens.js':'src/client/style/tokens.ts'}[url.pathname]
+    const shared = {'/__lumina/ribbon-art.js':'src/client/effects/composer-ribbon-art.generated.ts','/__lumina/ribbon-art-shaders.js':'src/client/effects/composer-ribbon-art-shaders.ts','/__lumina/session-galaxy-painter.js':'src/client/effects/session-galaxy-painter.ts','/__lumina/tokens.js':'src/client/style/tokens.ts'}[url.pathname]
+    if (url.pathname === '/__lumina/ribbon-renderer.js') {
+      response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end("export * from '/__lumina/source/effects/composer-ribbon-renderer.js'")
+      return
+    }
     if (shared) {
       const source = (await readFile(resolve(shared), 'utf8')).replace(/(['"])(\.{1,2}\/[^'"]+)\.ts\1/g, (_match, quote, specifier) => quote + '/__lumina/source/' + relative(resolve('src/client'), resolve(dirname(resolve(shared)), specifier + '.ts')).replace(/\.ts$/, '.js') + quote)
       const result = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext}})
@@ -31,7 +48,8 @@ createServer(async (request, response) => {
     const path = assets[url.pathname] ?? resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/particle-stroke.html' : url.pathname))
     if (!assets[url.pathname] && !path.startsWith(root + sep)) { response.writeHead(403).end(); return }
     const body = await readFile(path)
-    response.writeHead(200, { 'Content-Type': extname(path) === '.js' ? 'text/javascript' : extname(path) === '.html' ? 'text/html; charset=utf-8' : extname(path) === '.svg' ? 'image/svg+xml' : extname(path) === '.webp' ? 'image/webp' : 'application/octet-stream', 'Cache-Control': 'no-store' })
+    const types = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' }
+    response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' })
     response.end(body)
   } catch { response.writeHead(404).end('Not found') }
-}).listen(8766, '127.0.0.1', () => console.log('http://127.0.0.1:8766/particle-stroke.html'))
+}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`))

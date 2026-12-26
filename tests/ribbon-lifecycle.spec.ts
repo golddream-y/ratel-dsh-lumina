@@ -67,3 +67,46 @@ it('never resurrects a renderer or drawing task after uninstall',async()=>{
   expect(gpu.dispose).toHaveBeenCalledTimes(1);expect(fixture.pending.size).toBe(0)
   expect(document.querySelector('.lumina-composer-ribbon')).toBeNull()
 })
+
+it('pauses on window blur, resumes once, and releases the device when the hero exits', async () => {
+  const gpu=renderer()
+  fixture.create.mockResolvedValue(gpu)
+  dispose=installComposerRibbon()
+  await settle()
+  window.dispatchEvent(new Event('blur'))
+  window.dispatchEvent(new Event('resize'))
+  await settle()
+  expect(fixture.pending.size).toBe(0)
+  window.dispatchEvent(new Event('focus'))
+  await settle()
+  expect(fixture.pending.size).toBe(1)
+  expect(fixture.create).toHaveBeenCalledTimes(1)
+  fixture.scene=null
+  window.dispatchEvent(new Event('resize'))
+  await settle()
+  expect(gpu.dispose).toHaveBeenCalledTimes(1)
+  expect(fixture.pending.size).toBe(0)
+  expect(document.querySelector('.lumina-composer-ribbon')).toBeNull()
+})
+
+it('does not allocate for an idle editor and frees the glass textures after fading', async () => {
+  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
+  try {
+    const gpu=renderer(), input=document.querySelector('input')!
+    fixture.create.mockResolvedValue(gpu)
+    input.blur()
+    dispose=installComposerRibbon()
+    await settle()
+    expect(fixture.create).not.toHaveBeenCalled()
+    input.focus()
+    await settle()
+    expect(fixture.pending.size).toBe(1)
+    input.blur()
+    await settle()
+    vi.advanceTimersByTime(500)
+    await settle()
+    expect(gpu.dispose).toHaveBeenCalledTimes(1)
+    expect(fixture.pending.size).toBe(0)
+    expect(document.querySelector('.lumina-composer-ribbon')).toBeNull()
+  } finally { vi.useRealTimers() }
+})
