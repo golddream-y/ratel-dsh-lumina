@@ -2,8 +2,10 @@
   "schema": 1,
   "about": "Ratel Lumina 对 DSH 宿主能力的全部依赖。每次 DSH 升级后由 tools/check-dsh-compat.mjs 逐条核对；新增或修改依赖时必须同步本文件。",
   "verified": {
-    "version": "0.3.0-rc.5",
-    "checkedAt": "2026-12-26T16:51:20.232Z",
+    "version": "0.4.0-rc.1",
+    "range": "^0.3.0-rc.1 || ^0.4.0-rc.1",
+    "passed": true,
+    "checkedAt": "2026-12-27T07:41:45.684Z",
     "missing": []
   },
   "checks": [

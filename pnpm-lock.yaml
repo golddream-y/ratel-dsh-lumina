@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/dsh':
-        specifier: ^0.3.0-rc.1
+        specifier: ^0.3.0-rc.1 || ^0.4.0-rc.1
         version: 0.3.0-rc.2(a1fabd4e1c1956ca34fa2bdc13ce5014)
     devDependencies:
       '@deepseek-ai/cordis':
@@ -51,6 +51,9 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      semver:
+        specifier: 7.8.5
+        version: 7.8.5
       tsdown:
         specifier: 0.22.14
         version: 0.22.14(typescript@5.9.3)

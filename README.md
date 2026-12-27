@@ -24,6 +24,8 @@ Glowing orbs mark running sessions in the sidebar. A glass ribbon unfolds around
 
 ## Install and update
 
+Lumina supports DSH 0.3 and 0.4, starting with rc.1 of each series. For DSH 0.4, install **Lumina 1.3.1 or later**.
+
 Install DeepSeek Harness first, then search for **`ratel-dsh-lumina`** (author golddream-y) in the plugin store.
 
 You can also install from the command line:

@@ -11,15 +11,16 @@
  *   node tools/check-dsh-compat.mjs --json          # 机器可读结果
  *   node tools/check-dsh-compat.mjs --asar <path>   # 指定 app.asar
  *
- * 任一 required 条目缺失时以非 0 退出，可作为升级闸门。
+ * 插件版本声明不兼容或任一 required 条目缺失时以非 0 退出。
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_ASAR = '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar'
-const DEFAULT_PLIST = '/Applications/DeepSeek Harness.app/Contents/Info.plist'
+const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const DEFAULT_MANIFEST = join(ROOT, 'docs/engineering/dsh-compat/manifest.json')
 const DEFAULT_REPORTS = join(ROOT, 'docs/engineering/dsh-compat/reports')
 const CHUNK = 8 * 1024 * 1024
@@ -47,8 +48,9 @@ if (!existsSync(asarPath)) {
 /** 读 app 版本；读不到时返回 unknown。 */
 function appVersion() {
   try {
-    const plist = readFileSync(DEFAULT_PLIST, 'utf8')
-    return /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1] ?? 'unknown'
+    const plist = readFileSync(resolve(dirname(asarPath), '..', 'Info.plist'), 'utf8')
+    const raw = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(plist)?.[1]
+    return semver.valid(raw?.trim()) ?? 'unknown'
   } catch {
     return 'unknown'
   }
@@ -86,7 +88,6 @@ function countRegex(buffer, source) {
 /** 构建期依赖与宿主版本的漂移。 */
 function devDrift(version) {
   try {
-    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
     const pins = Object.entries({ ...pkg.devDependencies })
       .filter(([name]) => name.startsWith('@deepseek-ai/'))
       .map(([name, pinned]) => ({
@@ -104,6 +105,16 @@ function devDrift(version) {
 }
 
 const version = appVersion()
+// DSH checks engines.dsh before composing any bundles. Matching UI hooks
+// alone does not mean the plugin will be loaded.
+const range = pkg.engines?.dsh
+const peer = pkg.peerDependencies?.['@deepseek-ai/dsh']
+const compatible = typeof range === 'string' && !!range.trim() &&
+  semver.satisfies(version, range, { includePrerelease: true })
+const problems = []
+if (version === 'unknown') problems.push('无法确认 DSH 版本，请核对应用目录中的 Info.plist')
+else if (!compatible) problems.push(`DSH ${version} 不满足 engines.dsh（${range}）`)
+if (range !== peer) problems.push(`DSH peer（${peer}）与 engines.dsh（${range}）不一致`)
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const buffer = readFileSync(asarPath)
 const results = manifest.checks.map((check) => {
@@ -123,6 +134,9 @@ const results = manifest.checks.map((check) => {
 
 const missingRequired = results.filter((item) => item.required && !item.present)
 const missingOptional = results.filter((item) => !item.required && !item.present)
+if (missingRequired.length) problems.push(`必需依赖缺失：${missingRequired.map(item => item.id).join('、')}`)
+const passed = problems.length === 0
+const conclusion = passed ? '宿主版本符合声明，必需依赖全部命中' : problems.join('。')
 const previous = manifest.verified ?? {}
 const drift = devDrift(version)
 const driftMismatch = drift.filter((pin) => pin.comparable && !pin.matches)
@@ -131,6 +145,7 @@ if (!asJson) {
   console.log(`\nDSH 兼容核查 · ${version}`)
   console.log(`清单：${manifestPath}`)
   console.log(`asar：${asarPath}`)
+  console.log(`engines.dsh：${range}，DSH peer：${peer}`)
   console.log(`条目：${results.length} 项（必需 ${results.filter((r) => r.required).length}）\n`)
   for (const item of results) {
     const mark = item.present ? '✓' : item.required ? '✗' : '—'
@@ -141,17 +156,19 @@ if (!asJson) {
     for (const pin of driftMismatch) console.log(`  · ${pin.name} 锁定 ${pin.pinned}，宿主 ${version}`)
     console.log('  （构建期类型包落后时先升级 devDependencies，再用新类型验证）')
   }
-  console.log(`\n结论：${missingRequired.length === 0 ? '必需依赖全部命中' : `${missingRequired.length} 项必需依赖缺失`}`)
+  console.log(`\n结论：${conclusion}`)
   if (missingOptional.length > 0) console.log(`可选项缺失 ${missingOptional.length} 项（不阻断）`)
 }
 
 if (asJson) {
-  console.log(JSON.stringify({ version, missingRequired, missingOptional, drift: driftMismatch, results }, null, 2))
+  console.log(JSON.stringify({ version, range, peer, compatible, passed, problems, missingRequired, missingOptional, drift: driftMismatch, results }, null, 2))
 }
 
 if (!dryRun) {
   manifest.verified = {
     version,
+    range,
+    passed,
     checkedAt: new Date().toISOString(),
     missing: missingRequired.map((item) => item.id),
   }
@@ -173,7 +190,8 @@ if (!dryRun) {
 - App 版本：\`${version}\`
 - asar：\`${asarPath}\`
 - 清单：\`docs/engineering/dsh-compat/manifest.json\`
-- 结论：${missingRequired.length === 0 ? `**通过**，${results.length} 项依赖全部命中（必需 ${results.filter((r) => r.required).length} 项）` : `**不通过**，${missingRequired.length} 项必需依赖缺失：${missingRequired.map((i) => i.id).join('、')}`}
+- 插件声明：engines.dsh 为 \`${range}\`，DSH peer 为 \`${peer}\`。
+- 结论：**${passed ? '通过' : '不通过'}**，${conclusion}。共检查 ${results.length} 项，缺失 ${missingRequired.length} 项必需依赖和 ${missingOptional.length} 项可选依赖。
 ${diff}
 ## 依赖明细
 
@@ -190,9 +208,7 @@ ${driftRows}
 ${driftMismatch.length > 0 ? '> 构建期类型包落后于宿主时，先升级 devDependencies 再验证，避免用旧类型定义写新 API。\n' : ''}
 ## 后续动作
 
-${missingRequired.length === 0
-    ? '- 无缺失。仍建议重启客户端做一次视觉与交互抽查（hooks 存在不等于行为不变）。'
-    : '- 逐条确认缺失项：新版本改了钩子/槽位/服务的名称或形态。\n- 在 `src/client/adapter/targets.ts`、`src/client/index.ts` 的 inject 与 occupySlot、或 CSS 变量处换成新值。\n- 修好后再跑一次本核查，并把报告一起提交。'}
+${passed ? '- 用真实宿主检查插件加载、视觉和交互。' : '- 逐项核对版本限制与接口变化，修复后重新核查。'}
 
 ---
 由 \`node tools/check-dsh-compat.mjs\` 生成，请勿手工编辑。
@@ -201,4 +217,4 @@ ${missingRequired.length === 0
   if (!asJson) console.log(`\n报告：${join(reportDir, `${version}.md`)}`)
 }
 
-process.exit(missingRequired.length === 0 ? 0 : 1)
+process.exitCode = passed ? 0 : 1

@@ -24,6 +24,8 @@ Ratel Lumina 是为 AI 开发环境打造的开发体验增强套件。在 [Deep
 
 ## 安装与更新
 
+支持 DSH 0.3 和 0.4 系列，均从 rc.1 起。使用 DSH 0.4 时，请安装 Lumina **1.3.1 或更高版本**。
+
 先安装 DeepSeek Harness，然后在插件商店搜索 **`ratel-dsh-lumina`**（作者 golddream-y）安装。
 
 也可以用命令行安装到指定 profile：
