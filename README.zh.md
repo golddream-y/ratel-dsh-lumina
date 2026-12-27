@@ -76,15 +76,24 @@ node tools/serve-motion.mjs
 
 ## 安装与更新
 
-在 DeepSeek Harness 的插件商店搜索 `ratel-dsh-lumina`，点击「安装」。
+在 DeepSeek Harness 的插件商店搜索 `ratel-dsh-lumina`，选择「安装」或「更新」。**完成后请完整退出并重新打开客户端。**
 
-也可以在命令行安装。将 `<profile>` 换成你使用的配置名称，桌面端通常是 `desktop`，Web / PWA 通常是 `web`。
+<details>
+<summary>用命令行安装或更新</summary>
+
+新版本刚发布时，DSH 的包管理器可能会选中较早的版本，即使写了 `@latest` 也一样。先查 npm 上的正式版和适用的 DSH 版本范围。
 
 ```sh
-dsh plugin --profile <profile> add @ratel-works/dsh-lumina
+npm view @ratel-works/dsh-lumina@latest version engines.dsh --registry=https://registry.npmjs.org/
 ```
 
-再次执行同一条命令即可更新。**更新插件后，请完整退出并重新打开客户端。**
+确认兼容后，退出客户端，把下面的 `<version>` 换成查到的版本号。Web / PWA 用户将 `desktop` 换成 `web`。如果安装器要求等待新版本通过发布等待期，请到期后再试。
+
+```sh
+dsh plugin --profile desktop add "@ratel-works/dsh-lumina@<version>"
+```
+
+</details>
 
 ## 设置
 

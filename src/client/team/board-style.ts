@@ -14,14 +14,18 @@ export const boardStyle = `
   --lt-blue: var(--dsw-alias-state-business-primary);
   --lt-tint: color-mix(in srgb, var(--lt-blue) 5%, var(--lt-bg));
   --lt-success: var(--dsw-alias-state-success-primary, var(--lt-blue));
+  /* DSH's fixed diagnostics button occupies the bottom 15 + 36px, including mid-scroll. */
+  --lt-clearance: 60px;
   container: lumina-team / inline-size;
   flex: 1; min-height: 0; min-width: 0; width: 100%; height: 100%;
-  overflow: auto; overscroll-behavior: contain; scroll-padding: 10px;
+  overflow: auto; overscroll-behavior: contain; scroll-padding: 10px 10px var(--lt-clearance);
   color: var(--lt-fg); background: var(--lt-bg); font: inherit; line-height: 1.45;
   -webkit-app-region: no-drag;
 }
 [data-lumina-team] .lt-body {
-  box-sizing: border-box; padding: 0 clamp(14px, 4.8cqw, 42px) 28px; max-width: 1380px; margin: auto;
+  --lt-gutter: clamp(14px, 4.8cqw, 42px);
+  --lt-inset: max(0px, var(--lt-clearance) - var(--lt-gutter));
+  box-sizing: border-box; padding: 0 var(--lt-gutter) var(--lt-clearance); max-width: 1380px; margin: auto;
   & *, & *::before, & *::after { box-sizing: border-box; }
   & :is(h1,h2,h3,p) { padding: 0; margin: 0; }
   & :where(button) {
@@ -57,6 +61,12 @@ export const boardStyle = `
   & .lt-heading i i { display: block; height: 100%; background: var(--lt-success); }
   & :is(.lt-link,.lt-all) { color: var(--lt-blue); font-size: 13px; min-height: 28px; overflow-wrap: anywhere; }
   & .lt-all { flex: none; }
+  & .lt-heading:has(.lt-all), & .lt-profile li, & .lt-assignment > div {
+    padding-inline-end: var(--lt-inset);
+  }
+  & .lt-assignment > div { flex-wrap: wrap; row-gap: 4px; }
+  & .lt-assignment .lt-link, & .lt-extra .lt-link { max-width: 100%; }
+  & .lt-extra:has(> .lt-link) { padding-inline-end: var(--lt-inset); }
   & .lt-assignment { padding: 12px 0; border-bottom: 1px solid var(--lt-line); font-size: 13px; color: var(--lt-muted); }
   & .lt-assignment > div > span { display: inline-flex; align-items: center; gap: 8px; flex: none; }
   & .lt-assignment [data-lm-badge] { --lm-icon: 25px; }
@@ -83,7 +93,7 @@ export const boardStyle = `
   & .lt-name + span { font-size: 13px; color: var(--lt-muted); white-space: pre-wrap; line-height: 1.55; }
   & .lt-summary[aria-pressed=false] strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   & .lt-summary[aria-pressed=false] .lt-name + span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  & .lt-profile .lt-link { flex: none; padding: 4px 7px; }
+  & .lt-profile .lt-link { flex: none; min-height: 32px; padding: 4px 7px; }
   & .lt-profile .lt-link:hover { background: var(--lt-tint); }
   & .lt-summary[aria-pressed=true] + .lt-link { background: var(--lt-tint); padding-inline: 10px; min-height: 32px; }
   & .lt-summary[aria-pressed=true] + .lt-link:hover { background: color-mix(in srgb, var(--lt-blue) 11%, var(--lt-bg)); }
@@ -158,7 +168,7 @@ export const boardStyle = `
     & .lt-profile li:has(.lt-summary[aria-pressed=true]) { flex-wrap: wrap; row-gap: 0; }
     & .lt-summary[aria-pressed=true] { flex-basis: 100%; }
     & .lt-summary[aria-pressed=true] + .lt-link { margin-left: 42px; }
-    & .lt-name { gap: 6px; }
+    & .lt-name { flex-wrap: wrap; gap: 3px 6px; }
   }
 }
 @container lumina-team (max-width: 475px) or (min-width: 900px) {

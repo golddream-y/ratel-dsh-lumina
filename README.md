@@ -76,15 +76,24 @@ Once the server starts, open any of these pages. The sidebar and new chat demos 
 
 ## Install and update
 
-Search for `ratel-dsh-lumina` in the DeepSeek Harness plugin store and select **Install**.
+Search for `ratel-dsh-lumina` in the DeepSeek Harness plugin store and select **Install** or **Update**. **Fully quit and reopen the client afterward.**
 
-To install from the command line, replace `<profile>` with the profile you use, typically `desktop` for the desktop client or `web` for web and PWA.
+<details>
+<summary>Install or update from the command line</summary>
+
+Just after a release, DSH’s package manager may pick an older build even with `@latest`. Check the current npm release and the DSH versions it supports first.
 
 ```sh
-dsh plugin --profile <profile> add @ratel-works/dsh-lumina
+npm view @ratel-works/dsh-lumina@latest version engines.dsh --registry=https://registry.npmjs.org/
 ```
 
-Run the same command again to update. **After updating, fully quit and reopen the client.**
+If your DSH version is compatible, quit the client and replace `<version>` with the release number above. For web and PWA, replace `desktop` with `web`. If the installer enforces a waiting period for new releases, retry after it ends.
+
+```sh
+dsh plugin --profile desktop add "@ratel-works/dsh-lumina@<version>"
+```
+
+</details>
 
 ## Settings
 
