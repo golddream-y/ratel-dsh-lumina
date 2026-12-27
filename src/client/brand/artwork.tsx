@@ -8,6 +8,8 @@
  */
 
 import { useLayoutEffect, useId, useRef, useState } from 'react'
+import type { BrandMarkPreset } from '../core/config.ts'
+import { LuminaRing } from './LuminaRing.tsx'
 import {
   BADGE_PATHS,
   BADGE_RECT,
@@ -39,13 +41,20 @@ function safeId(id: string): string {
   return cleaned.length > 0 ? cleaned : 'lumina'
 }
 
+/** Only the sidebar and its settings preview take a fixed-colour mark. */
+export function SidebarMark({ preset, ...props }: BrandArtworkProps & { preset: BrandMarkPreset }) {
+  return preset === 'lumina' ? <LuminaRing {...props} /> : <BrandMark {...props} whale={preset} />
+}
+
 /**
- * The whale mark.
+ * The whale mark. Without an explicit whale, follow the surface's accent.
  *
  * @param props - size and optional host class.
  * @returns the mark element.
  */
-export function BrandMark({ size = 24, className, periodic = true, water = periodic }: BrandArtworkProps) {
+export function BrandMark({ size = 24, className, periodic = true, water = periodic, whale }: BrandArtworkProps & {
+  whale?: Exclude<BrandMarkPreset, 'lumina'>
+}) {
   const uid = safeId(useId())
   const clipId = `${uid}-whale`
   const bodyId = `${uid}-enamel`
@@ -53,6 +62,7 @@ export function BrandMark({ size = 24, className, periodic = true, water = perio
   return (
     <span
       className={['lumina-mark', periodic && 'lumina-whale-periodic', className].filter(Boolean).join(' ')}
+      data-lumina-mark={whale}
       aria-hidden="true"
     >
       <svg

@@ -263,6 +263,52 @@ export function heroAccessoryGateSelector(): string {
   ).join(',\n')
 }
 
+// The primary StateDot is the first slot's child. Never pick up a status in
+// a menu, a quick action, an exit clone or another plugin's trailing slot.
+const statusRow = '[role="treeitem"]:is([data-row-key^="session:"], [data-row-key^="workspace:"])'
+export function sidebarStatusRows() {
+  return document.querySelectorAll<HTMLElement>('[data-lumina="on"] ' + statusRow)
+}
+
+export function runningCloudCount() {
+  return document.querySelectorAll('[data-lumina-session-cloud-ready]').length
+}
+
+export function sidebarDot(row: HTMLElement) {
+  return row.querySelector<HTMLElement>(':scope > span:first-child > [aria-hidden="true"]:is([data-state="warning"],[data-state="error"],[data-state="done"])')
+}
+
+export function sidebarRequestLabel(row: HTMLElement) {
+  // Only the compact request label is aria-hidden. Timestamps are not.
+  return row.querySelector<HTMLElement>(':scope > span:nth-child(3) > span:first-child[aria-hidden="true"]')
+}
+
+export function foldedTitle(row: HTMLElement) {
+  // DSH ProjectRow: folder, disclosure, text, actions. Do not touch the
+  // action strip or the native label if the structure has changed.
+  if (row.getAttribute('aria-expanded') !== 'false') return null
+  return row.querySelector<HTMLElement>(':scope > span:nth-child(3):has(> span:first-child):has(+ span)')
+}
+
+export function sidebarStatusChanged(record: MutationRecord) {
+  if (record.type === 'attributes') {
+    return record.attributeName === 'data-row-key' ||
+      (record.target instanceof Element && !!record.target.closest(statusRow))
+  }
+  for (const node of [...record.addedNodes, ...record.removedNodes]) {
+    if (!(node instanceof Element) || node.matches('canvas, [data-lumina-summary]')) continue
+    if (node.matches(statusRow) || node.querySelector(statusRow)) return true
+    if (record.target instanceof Element && record.target.closest(statusRow)) return true
+  }
+  return false
+}
+
+export function editingInProgress() {
+  const active = document.activeElement
+  if (active && idleMainEditor(active, currentHeroSession())) return false
+  return active instanceof HTMLElement && (active.isContentEditable || active.matches('input, textarea, [role="textbox"]'))
+}
+
 /** Verified workspace group headers and their native AnimatedRows boundary. */
 export function sidebarGroupHeader(node: Element): boolean {
   return node.matches('[data-row-key^="workspace:"][aria-expanded], [data-row-key^="overflow:"][aria-expanded]')

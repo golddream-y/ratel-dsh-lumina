@@ -9,6 +9,8 @@
 import { cssSelector } from '../adapter/selector.ts'
 import { installSessionGalaxy } from './session-galaxy.ts'
 import { installStyle } from '../core/styles.ts'
+import { createTurnWitness } from '../adapter/session-turn.ts'
+import type { TransferServices } from '../adapter/send-transfer.ts'
 
 /** The session spinner stylesheet. */
 export function sessionCss(): string {
@@ -35,9 +37,9 @@ html[data-lumina-motion-paused] ${spinner}[data-lumina-session-cloud-ready] { op
  *
  * @returns a disposer removing the stylesheet.
  */
-export function installSessionActivity(): () => void {
+export function installSessionActivity(ctx?: TransferServices): () => void {
   const style = installStyle('session-activity', sessionCss())
   let galaxy = () => {}
-  try { galaxy = installSessionGalaxy() } catch (error) { console.warn('[ratel-lumina] session galaxy unavailable', error) }
+  try { galaxy = installSessionGalaxy(ctx && createTurnWitness(ctx)) } catch (error) { console.warn('[ratel-lumina] session galaxy unavailable', error) }
   return () => { galaxy(); style() }
 }

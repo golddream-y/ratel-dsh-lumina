@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" data-platform="darwin" data-lumina="on" data-lumina-brand="deepseek">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratel Lumina · Agent 团队</title>
+<link rel="icon" href="/assets/brand/lumina-icon.webp">
+<link rel="stylesheet" href="/__lumina/host-theme.css">
+<style>
+  body { margin: 0; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); }
+  main { display: flex; max-width: 1024px; margin: auto; height: 100dvh; }
+  dialog { width: min(380px, 80vw); border: 0; padding: 24px; border-radius: 16px; color: inherit;
+    background: var(--dsw-alias-bg-base); box-shadow: 0 18px 72px #23386124; }
+  dialog::backdrop { background: #17254930; }
+  dialog h2 { font-size: 18px; margin: 6px 0 12px; }
+  dialog small { color: var(--dsw-alias-label-secondary); }
+  dialog p { line-height: 1.65; }
+  dialog button { padding: 8px 14px; background: var(--dsw-alias-state-business-primary); color: white;
+    border: 0; border-radius: 8px; cursor: pointer; float: right; }
+</style>
+<main></main>
+<dialog aria-labelledby="name">
+  <small></small>
+  <h2 id="name"></h2>
+  <p></p>
+  <form method="dialog"><button type="submit"></button></form>
+</dialog>
+<script src="/__lumina/react.js"></script>
+<script src="/__lumina/react-dom.js"></script>
+<script type="importmap">{"imports":{"react":"/__lumina/react-module.js"}}</script>
+<script type="module">
+  import { Board } from '/__lumina/source/team/Board.jsx'
+  import { memberStyle } from '/__lumina/source/team/member-style.js'
+  import { boardStyle } from '/__lumina/source/team/board-style.js'
+  import { brandCss } from '/__lumina/source/effects/brand.js'
+  import { REDUCE_MOTION_QUERY } from '/__lumina/source/core/motion.js'
+
+  const zh = new URLSearchParams(location.search).get('lang') !== 'en'
+  const rootTitle = zh ? '导出 CSV 报表' : 'Export reports as CSV'
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'
+  document.title = rootTitle + ' · Ratel Lumina'
+  document.head.appendChild(document.createElement('style')).textContent =
+    [brandCss('deepseek'), boardStyle, memberStyle].join('\n')
+
+  // The same member IDs as the README recording keep icons and colors stable.
+  const members = [
+    { id: 'lead', name: zh ? '主 Agent' : 'Lead agent', status: 'running' },
+    { id: '0', parentId: 'lead', name: zh ? '接口开发' : 'API', status: 'running',
+      description: zh ? '实现 CSV 导出接口' : 'Build the CSV export endpoint' },
+    { id: '2', parentId: 'lead', name: zh ? '前端开发' : 'Frontend', status: 'running',
+      description: zh ? '在报表页添加导出按钮' : 'Add an export button to reports' },
+    { id: '1', parentId: 'lead', name: zh ? '回归测试' : 'QA', status: 'running',
+      description: zh ? '验证字段顺序和导出权限' : 'Check column order and permissions' },
+    { id: '3', parentId: 'lead', name: zh ? '文档编写' : 'Docs', status: 'done',
+      description: zh ? '更新报表导出指南' : 'Update the CSV export guide' },
+  ]
+  const updates = {
+    lead: zh ? '文档已更新。等接口和前端接通后，再核对导出结果。' : 'The guide is ready. We’ll check the export once the UI and API are connected.',
+    0: zh ? '导出接口已支持按日期筛选，正在检查空报表。' : 'Date filters are in place. I’m checking empty reports.',
+    2: zh ? '导出按钮已放在筛选栏旁边，正在接入下载进度。' : 'The export button is beside the filters. I’m adding download progress.',
+    1: zh ? 'CSV 列顺序与报表一致。正在验证只读账号无法导出。' : 'CSV columns match the report. I’m checking that read-only users cannot export.',
+    3: zh ? '已补充导出步骤、权限要求和示例文件。' : 'I added export steps, permission requirements and a sample file.',
+  }
+  const dialog = document.querySelector('dialog')
+  dialog.querySelector('small').textContent = zh ? '示例会话' : 'Sample chat'
+  dialog.querySelector('button').textContent = zh ? '返回团队' : 'Back to team'
+  function openMember(id) {
+    dialog.querySelector('h2').textContent = members.find(member => member.id === id).name
+    dialog.querySelector('p').textContent = updates[id]
+    dialog.showModal()
+  }
+  const app = ReactDOM.createRoot(document.querySelector('main'))
+  const reduced = matchMedia(REDUCE_MOTION_QUERY)
+  const view = {}
+  function render() {
+    app.render(React.createElement(Board, {
+      members, rootTitle, view, openMember, goToRoot: () => openMember('lead'),
+      tasks: [], shared: false, stale: false, partial: false, entering: false,
+      motion: !reduced.matches, locale: zh ? 'zh' : 'en',
+    }))
+  }
+  reduced.addEventListener('change', render)
+  render()
+</script>
+</html>

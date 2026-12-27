@@ -29,6 +29,8 @@ export function setRenderBudget(profile: PerformanceProfile) { current = RENDER_
 
 /** One small GPU target shared by all visible running rows. */
 export const SESSION_CLOUD_RESOURCE_BUDGET = { maxTextureSize: 64 } as const
+/** Running rows have priority. Status marks take the remaining moving slots. */
+export const SESSION_VISIBLE_LIMIT = 8
 
 /** CSS tool decoration shares the same small concurrency cap in all profiles. */
 export const TOOL_MOTION_BUDGET = { visible: 2, tracked: 128 } as const

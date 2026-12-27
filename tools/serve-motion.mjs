@@ -2,9 +2,11 @@
 import { reactScript, reactDomScript } from './fixture-react.mjs'
 import ts from 'typescript'
 import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname, sep, dirname, relative } from 'node:path'
 const root = resolve('docs/demo')
+const require = createRequire(import.meta.url)
 const port = Number(process.env.LUMINA_DEMO_PORT ?? 8766)
 const assets = {
   '/assets/deepseek-harness-logo-v2.svg': resolve('assets/deepseek-harness-logo-v2.svg'),
@@ -18,6 +20,20 @@ const assets = {
 createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://localhost')
+    if (url.pathname === '/__lumina/host-theme.css') {
+      const styles = resolve(dirname(require.resolve('@deepseek-ai/dsh-client-ui-theme')), '../src/styles')
+      const sheets = await Promise.all(['base', 'design-platform', 'focus', 'scrollbar'].map(
+        name => readFile(resolve(styles, name + '.css'), 'utf8')))
+      response.writeHead(200, { 'Content-Type': 'text/css' }).end(sheets.join('\n'))
+      return
+    }
+    if (url.pathname === '/__lumina/react-module.js') {
+      // Keep the hooks and the fixture's ReactDOM on the same React instance.
+      const names = Object.keys(require('react')).filter(key => /^[a-zA-Z]\w*$/.test(key))
+      response.writeHead(200, { 'Content-Type': 'text/javascript' })
+        .end(`export default window.React; export const { ${names.join(', ')} } = window.React`)
+      return
+    }
     if (url.pathname === '/__lumina/react.js' || url.pathname === '/__lumina/react-dom.js') {
       response.writeHead(200, {'Content-Type':'text/javascript'}).end(url.pathname.endsWith('/react.js') ? reactScript : reactDomScript)
       return
@@ -31,10 +47,14 @@ createServer(async (request, response) => {
     }
     if(url.pathname.startsWith('/__lumina/source/')) {
       const sourceRoot=resolve('src/client')
-      const sourcePath=resolve(sourceRoot,decodeURIComponent(url.pathname.slice('/__lumina/source/'.length)).replace(/\.js$/,'.ts'))
-      if(!url.pathname.endsWith('.js')||!sourcePath.startsWith(sourceRoot+sep)){response.writeHead(403).end();return}
-      const source=(await readFile(sourcePath,'utf8')).replace(/(['"])(\.{1,2}\/[^'"]+)\.ts\1/g,'$1$2.js$1')
-      const result=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext}})
+      const name = decodeURIComponent(url.pathname.slice('/__lumina/source/'.length))
+      const sourcePath = resolve(sourceRoot, name.replace(/\.js(x?)$/, '.ts$1'))
+      if (!/\.jsx?$/.test(name) || !sourcePath.startsWith(sourceRoot + sep)) { response.writeHead(403).end(); return }
+      const source = (await readFile(sourcePath, 'utf8')).replace(/(['"])(\.{1,2}\/[^'"]+)\.ts(x?)\1/g, '$1$2.js$3$1')
+      const result = ts.transpileModule(source, {
+        fileName: sourcePath,
+        compilerOptions: { target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.React },
+      })
       response.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(result.outputText);return
     }
     const shared = {'/__lumina/ribbon-art.js':'src/client/effects/composer-ribbon-art.generated.ts','/__lumina/ribbon-art-shaders.js':'src/client/effects/composer-ribbon-art-shaders.ts','/__lumina/session-galaxy-painter.js':'src/client/effects/session-galaxy-painter.ts','/__lumina/tokens.js':'src/client/style/tokens.ts'}[url.pathname]

@@ -7,14 +7,6 @@
  * panel is what the live effect does.
  */
 
-import { BORDER_BREATHE, BORDER_SPIN, CARET_BREATHE, WORDMARK_SWEEP } from '../core/keyframes.ts'
-import { composerCss } from '../effects/composer.ts'
-
-/**
- * The stylesheet of the Lumina settings page.
- *
- * @returns the stylesheet text.
- */
 export function panelCss(): string {
   return `
 .lumina-panel {
@@ -41,20 +33,42 @@ export function panelCss(): string {
   border-radius: 14px;
   background: var(--lumina-settings-surface);
 }
-.lumina-section-title { font-size: 13px; font-weight: 600; }
+.lumina-section-title { font-size: 14px; font-weight: 600; }
 .lumina-group-title { display: flex; align-items: baseline; gap: 8px; }
-/* The overall block states its scope once, on the title line, the way a
-   section header carries its own note in the rest of the client. */
-.lumina-general-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.lumina-general-hint { font-size: 12px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
 .lumina-group-subtitle { font-size: 12px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
-/* The overall block carries every global preference, so it reads one level
-   stronger than the location groups below it. */
-.lumina-section-general {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 5%, var(--lumina-settings-surface, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+.lumina-section-general, .lumina-brand-settings { gap: 12px; }
+.lumina-brand-settings { container: lumina-brand / inline-size; }
+.lumina-brand-sample {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 60% 175% at 4% 100%, color-mix(in srgb, var(--lumina-brand) 10%, transparent), transparent),
+    var(--dsw-alias-bg-layer-2);
 }
-.lumina-section-general .lumina-section-title { color: var(--dsw-alias-state-business-primary); }
+.lumina-brand-lockup { display: inline-flex; align-items: center; gap: 7px; pointer-events: none; }
+.lumina-brand-sample .lumina-row { gap: 10px; margin-inline-start: auto; }
+.lumina-swatch {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  background: linear-gradient(145deg, var(--lumina-brand-soft), var(--lumina-brand) 55%, var(--lumina-brand-deep));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lumina-brand-deep) 12%, transparent);
+}
+.lumina-brand-settings .lumina-segment {
+  flex: 1 1 0; min-width: min-content;
+  display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  min-height: 34px; padding: 6px 8px;
+}
+@container lumina-brand (max-width: 360px) {
+  .lumina-brand-settings .lumina-segment { flex-direction: column; gap: 4px; padding: 7px 3px; }
+  .lumina-brand-sample { padding: 12px; }
+  .lumina-brand-sample .lumina-name { height: 19px; }
+  .lumina-brand-settings .lumina-field-head { flex-direction: column; gap: 2px; }
+  .lumina-brand-settings .lumina-row-hint { max-width: 100%; text-align: start; }
+}
 
 .lumina-row {
   display: flex;
@@ -97,6 +111,7 @@ export function panelCss(): string {
   background: var(--dsw-alias-bg-layer-2);
 }
 .lumina-segment {
+  flex: 1 0 auto;
   appearance: none;
   border: 0;
   border-radius: 6px;
@@ -147,63 +162,6 @@ export function panelCss(): string {
 .lumina-switch:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 3px; }
 .lumina-switch:disabled { opacity: .4; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .lumina-switch, .lumina-switch::before, .lumina-segment, .lumina-segmented::before { transition: none; } }
-
-.lumina-preview {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 10px;
-  padding: 16px;
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-2);
-}
-
-/* The miniature composer shares the continuous mixed rim and broad light wash. */
-.lumina-preview-composer {
-  position: relative;
-  width: 150px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-}
-${composerCss(
-  ".lumina-preview-composer[data-active='true']",
-  ".lumina-preview-composer[data-active='true']",
-)}
-.lumina-preview-caret {
-  display: inline-block;
-  width: 2px;
-  height: 14px;
-  border-radius: 1px;
-  background: var(--dsw-alias-label-primary);
-}
-.lumina-preview-caret[data-active='true'] { animation: lumina-caret-breathe 1.15s ease-in-out infinite; }
-
-/* The miniature brand mark: a sweep of light across the accent bar. */
-.lumina-preview-mark {
-  position: relative;
-  width: 72px;
-  height: 20px;
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--lumina-brand);
-}
-.lumina-preview-mark[data-brand='ratel'] { background: var(--lumina-brand-ratel); }
-.lumina-preview-mark[data-brand='deepseek'] { background: var(--lumina-brand-deepseek); }
-.lumina-preview-mark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, var(--lumina-hi, #fff) 50%, transparent 70%);
-  mix-blend-mode: overlay;
-  animation: lumina-sweep 3.6s cubic-bezier(.45, 0, .55, 1) infinite;
-  pointer-events: none;
-}
-.lumina-preview-mark[data-brand='deepseek'] { background: var(--lumina-brand-deepseek); }
 
 .lumina-panel-footer {
   display: flex;
@@ -317,9 +275,5 @@ html[data-lumina-motion-paused] .lumina-panel[data-settings-motion] .lumina-sect
   .lumina-panel[data-settings-motion] .lumina-performance-details { animation: none; }
   .lumina-setting-glint { display: none; }
 }
-${BORDER_BREATHE}
-${BORDER_SPIN}
-${CARET_BREATHE}
-${WORDMARK_SWEEP}
 `
 }

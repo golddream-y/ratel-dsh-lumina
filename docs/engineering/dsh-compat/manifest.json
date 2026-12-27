@@ -5,7 +5,7 @@
     "version": "0.4.0-rc.1",
     "range": "^0.3.0-rc.1 || ^0.4.0-rc.1",
     "passed": true,
-    "checkedAt": "2026-12-27T07:41:45.684Z",
+    "checkedAt": "2026-12-27T12:25:10.057Z",
     "missing": []
   },
   "checks": [
@@ -60,6 +60,76 @@
         "发送转场"
       ],
       "why": "uiSession.current 提供当前会话 key；sessions.list 没有 current"
+    },
+    {
+      "id": "service.sidebar-status",
+      "category": "service",
+      "regex": "uiSession[.:]sessionStatus",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "只读会话状态表兼容 0.3 与 0.4 的两种服务名。不可用时保留宿主提示"
+    },
+    {
+      "id": "service.sidebar-interaction",
+      "category": "service",
+      "pattern": "pendingInteraction",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "区分可回答的审批、提问与评审，不能通过警告点颜色判断"
+    },
+    {
+      "id": "service.sidebar-unread",
+      "category": "service",
+      "pattern": "completionUnread",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "核实未读与执行异常的原生状态，未读不代表成功"
+    },
+    {
+      "id": "service.sidebar-reading-ready",
+      "category": "service",
+      "pattern": "readingReady",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "阅读状态就绪前不装饰历史记录"
+    },
+    {
+      "id": "service.sidebar-failed",
+      "category": "service",
+      "pattern": "completionFailed",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "只有宿主确认的未读异常才显示珊瑚光团"
+    },
+    {
+      "id": "service.sidebar-workspaces",
+      "category": "service",
+      "pattern": "archivedSessionIds",
+      "required": false,
+      "usedBy": [
+        "sessionAwareness"
+      ],
+      "why": "从 workspaces.list 获取成员与归档关系，供折叠分组使用"
+    },
+    {
+      "id": "service.session-turn-window",
+      "category": "service",
+      "pattern": "eventSource",
+      "required": false,
+      "usedBy": [
+        "sessionActivity"
+      ],
+      "why": "只借用前台当前绑定确认同轮 turn/start 与 turn/end。无事件窗口时跳过收束"
     },
     {
       "id": "service.ui-conversation",
@@ -246,6 +316,7 @@
       "pattern": "data-row-key",
       "required": true,
       "usedBy": [
+        "sessionAwareness",
         "sessionActivity",
         "sessionGalaxy",
         "sessionSelection"
@@ -258,10 +329,11 @@
       "pattern": "data-state",
       "required": true,
       "usedBy": [
+        "sessionAwareness",
         "sessionActivity",
         "sessionGalaxy"
       ],
-      "why": "会话行运行状态的属性名"
+      "why": "会话行首原生运行、警告、错误与未读状态的属性名"
     },
     {
       "id": "hook.slot",

@@ -1,0 +1,107 @@
+/* Host geometry from DSH 0.4 rc.1. The client measures the actual loader,
+   including its inset, before it takes over the native icon. */
+:root {
+  --lumina-brand-ratel:#2563eb;
+  --lumina-brand-deepseek:#ff3b30;
+  --lumina-brand-deep:#8c1d12;
+  --lumina-hi:#fff;
+  --sidebar-text:#0f1115;
+  --sidebar-muted:#81858c;
+  --sidebar-active:#4176e6;
+  --sidebar-hover:rgb(38 49 72 / 6%);
+  --sidebar-bg:linear-gradient(#7a9bf01a,transparent 35%,transparent 68%,#8f89b817),#e9eaec;
+  --sidebar-edge:rgb(20 30 55 / 6%);
+}
+.session-tree {
+  padding:0 8px 16px;
+  min-height:0;
+  font:400 14px/20px -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;
+  color:var(--sidebar-text);
+  --dsw-alias-interactive-bg-hover:var(--sidebar-hover);
+  overflow:auto;
+  scrollbar-width:thin;
+  overscroll-behavior:contain;
+}
+.session-tree :is(.session-item,.session-folder) {
+  appearance:none;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:0;
+  width:100%;
+  position:relative;
+  box-sizing:border-box;
+  height:32px;
+  border:0;
+  border-inline:3px solid transparent;
+  border-radius:12px;
+  corner-shape:superellipse(1.5);
+  background:transparent;
+  background-clip:padding-box;
+  padding:0 8px 0 9px;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  user-select:none;
+  white-space:nowrap;
+  transition:none;
+}
+.session-tree .session-item:disabled {opacity:1;cursor:default;-webkit-text-fill-color:currentColor}
+.session-tree :is(.session-item[aria-selected=true],button:hover) {background-color:var(--sidebar-hover)}
+.session-tree button:focus-visible {outline:2px solid var(--sidebar-active);outline-offset:-2px}
+.session-folder:not(:first-child) {margin-top:4px}
+.session-item {margin-top:2px}
+.session-slot {
+  position:relative;
+  flex:none;
+  width:16px;
+  height:20px;
+  color:var(--sidebar-muted);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.session-folder.active .session-slot {color:var(--sidebar-active)}
+.session-folder[aria-expanded=false] .folder-open,
+.session-folder[aria-expanded=true] .folder-closed {display:none}
+.session-name {
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin:0 12px 0 6px;
+}
+.session-time {
+  flex:none;
+  color:var(--sidebar-muted);
+  font-size:10px;
+  line-height:16px;
+  margin-inline-end:-1px;
+}
+.session-mark {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+}
+.session-mark[data-state=ongoing] {
+  box-sizing:border-box;
+  width:14px;
+  height:14px;
+  color:var(--lumina-brand-deepseek);
+  border:1.5px solid color-mix(in srgb,currentColor 14%,transparent);
+  border-right-color:currentColor;
+  border-bottom-color:currentColor;
+  animation:host-spin .9s linear infinite;
+}
+.session-mark[data-state=done] {color:#22c55e}
+.session-mark[data-state=error] {color:#ec1313}
+.session-mark[data-state=warning] {color:#f59e0b}
+.session-mark:is([data-state=warning],[data-state=error],[data-state=done])::before {
+  content:"";width:6px;height:6px;border-radius:50%;background:currentColor;
+}
+@keyframes host-spin {to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.session-mark[data-state=ongoing]{animation:none}}

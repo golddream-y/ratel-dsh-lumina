@@ -1,5 +1,5 @@
 import { requestMotionFrame, cancelMotionFrame } from '../core/frame-scheduler.ts'
-import { renderBudget } from '../core/performance.ts'
+import { renderBudget, SESSION_VISIBLE_LIMIT } from '../core/performance.ts'
 /** Bounded local star river and running cloud; state remains owned by the host. */
 import { createGalaxyPainter } from './session-galaxy-painter.ts'
 import {
@@ -12,8 +12,11 @@ import {
 import { cssSelector } from '../adapter/selector.ts'
 import { prefersReducedMotion, watchReducedMotion } from '../core/motion.ts'
 
-type ScenePhase = 'enter' | 'running' | 'exit'
+type ScenePhase = 'enter' | 'running' | 'exit' | 'finish'
 interface Scene {
+  rowKey: string
+  completed?: () => boolean
+  capture?: ReturnType<typeof setTimeout>
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
   spinner: HTMLElement | null
@@ -48,7 +51,7 @@ function stableSeed(row: HTMLElement): number {
   return Math.abs(seed % 997) / 100
 }
 
-export function installSessionGalaxy(): () => void {
+export function installSessionGalaxy(witness?: (rowKey: string) => (() => boolean) | undefined): () => void {
   if (typeof ResizeObserver === 'undefined' || typeof IntersectionObserver === 'undefined') return () => {}
 
   const scenes = new Map<HTMLElement, Scene>()
@@ -56,6 +59,7 @@ export function installSessionGalaxy(): () => void {
   let frame = 0
   let scanQueued = false
   let disposed = false
+  let focused = document.hasFocus()
   let lastDraw = 0
   let paletteFrame = 0
 
@@ -123,9 +127,21 @@ export function installSessionGalaxy(): () => void {
   const themeMedia = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
   themeMedia?.addEventListener('change', refreshPalette)
 
-  const resetClock = () => { lastDraw = 0 }
-  window.addEventListener('blur', resetClock)
-  document.addEventListener('visibilitychange', resetClock)
+  function forgetTurn(scene: Scene) {
+    clearTimeout(scene.capture)
+    scene.completed = undefined
+  }
+  const pause = () => {
+    focused = false
+    if (frame) cancelMotionFrame(frame)
+    frame = 0
+    lastDraw = 0
+    for (const [row, scene] of scenes) {
+      forgetTurn(scene)
+      if (scene.phase === 'finish') remove(row, scene)
+    }
+  }
+  window.addEventListener('blur', pause)
   window.addEventListener('resize', invalidateGeometry, { passive: true })
   window.addEventListener('scroll', invalidateGeometry, { passive: true, capture: true })
 
@@ -150,13 +166,18 @@ export function installSessionGalaxy(): () => void {
       const scene = scenes.get(entry.target as HTMLElement)
       if (scene) {
         scene.visible = entry.isIntersecting
-        if (!scene.visible) clearFrame(scene)
+        if (!scene.visible) {
+          forgetTurn(scene)
+          if (scene.phase === 'finish') remove(entry.target as HTMLElement, scene)
+          else clearFrame(scene)
+        }
       }
     }
     start()
   })
 
   const remove = (row: HTMLElement, scene: Scene) => {
+    forgetTurn(scene)
     clearTimeout(scene.exit)
     releaseHost(scene)
     scene.geometryReady = false
@@ -178,13 +199,13 @@ export function installSessionGalaxy(): () => void {
 
   const draw = (now: number) => {
     frame = 0
-    if (disposed || document.hidden || prefersReducedMotion()) return
+    if (disposed || !focused || document.hidden || prefersReducedMotion()) return
     const delta = lastDraw ? Math.min(100, now - lastDraw) / 1000 : 0
     lastDraw = now
     let count = 0
     for (const [row, scene] of scenes) {
-      if (!scene.visible || !row.isConnected || !scene.w || !scene.h) continue
-      if (count >= 8) {
+      if (scene.phase === 'finish' || !scene.visible || !row.isConnected || !scene.w || !scene.h) continue
+      if (count >= SESSION_VISIBLE_LIMIT) {
         clearFrame(scene)
         continue
       }
@@ -237,9 +258,30 @@ export function installSessionGalaxy(): () => void {
   }
 
   function start() {
-    if (!disposed && !frame && !document.hidden && !prefersReducedMotion()) {
+    if (!disposed && !frame && focused && !document.hidden && !prefersReducedMotion()) {
       frame = requestMotionFrame(draw, 'background')
     }
+  }
+
+  // The status table can clear the spinner before the durable turn/end reaches
+  // the foreground binding. Let the last river fade beneath the *current*
+  // native icon while those two updates settle. No new draws or polling.
+  function finish(row: HTMLElement, scene: Scene) {
+    releaseHost(scene)
+    scene.phase = 'finish'
+    scene.canvas.style.maskImage = 'linear-gradient(transparent 61%, black 80%)'
+    scene.canvas.style.transformOrigin = scene.x + 'px 80%'
+    scene.canvas.animate([{ opacity: 1 }, { opacity: .68 }], { duration: 120, fill: 'forwards' })
+    scene.exit = setTimeout(() => {
+      const success = row.isConnected && scene.visible && focused && !document.hidden && scene.completed?.()
+      const duration = success ? 350 : 190
+      scene.canvas.animate(success ? [
+        { transform: 'scaleX(1)', opacity: .68 },
+        { transform: 'scaleX(.14)', opacity: .9, filter: 'brightness(1.12)', offset: .74 },
+        { transform: 'scaleX(.04)', opacity: 0 },
+      ] : [{ opacity: .68 }, { opacity: 0 }], { duration, easing: 'ease-in-out', fill: 'forwards' })
+      scene.exit = setTimeout(() => remove(row, scene), duration)
+    }, 120)
   }
 
   const scan = () => {
@@ -255,11 +297,21 @@ export function installSessionGalaxy(): () => void {
     }
 
     for (const [row, scene] of scenes) {
-      if (!row.isConnected || prefersReducedMotion()) {
+      if (!row.isConnected || (row.dataset.rowKey ?? '') !== scene.rowKey || prefersReducedMotion()) {
         remove(row, scene)
         continue
       }
       const spinner = runningRows.get(row)
+      const state = spinner ? 'ongoing' : row.querySelector<HTMLElement>('[data-state]')?.dataset.state
+      if (row.getAttribute('aria-selected') === 'false') forgetTurn(scene)
+      if (scene.phase === 'finish') {
+        if (spinner || state === 'warning' || state === 'error') remove(row, scene)
+        continue
+      }
+      if (scene.phase === 'exit' && !spinner && state) {
+        remove(row, scene)
+        continue
+      }
       if (spinner && scene.spinner !== spinner) {
         handover = true
         releaseHost(scene)
@@ -270,7 +322,14 @@ export function installSessionGalaxy(): () => void {
         measureCloud(row, scene)
       }
       if (!spinner && scene.phase !== 'exit') {
-        const state = row.querySelector<HTMLElement>('[data-state]')?.dataset.state
+        clearTimeout(scene.capture)
+        // Reuse only the river's last painted pixels. The host can show its
+        // unread dot immediately, without waiting on a successful exit.
+        if ((!state || state === 'done' || state === 'idle') && scene.visible && scene.adopted
+          && focused && !document.hidden && typeof scene.canvas.animate === 'function' && scene.completed) {
+          finish(row, scene)
+          continue
+        }
         if (state && state !== 'ongoing') {
           remove(row, scene)
           continue
@@ -296,6 +355,7 @@ export function installSessionGalaxy(): () => void {
       const position = row.style.position
       if (getComputedStyle(row).position === 'static') row.style.position = 'relative'
       const scene: Scene = {
+        rowKey: row.dataset.rowKey ?? '',
         canvas,
         ctx: context,
         spinner,
@@ -324,10 +384,19 @@ export function installSessionGalaxy(): () => void {
       resize.observe(spinner)
       intersection.observe(row)
       measureCloud(row, scene)
+      if (witness && focused && scene.visible && !document.hidden && row.getAttribute('aria-selected') !== 'false') {
+        scene.completed = witness(scene.rowKey)
+        // The host can publish "running" just before appending turn/start.
+        // Borrow the already-open event window once more, never poll for it.
+        if (!scene.completed) scene.capture = setTimeout(() => {
+          if (scene.visible && row.isConnected && row.dataset.rowKey === scene.rowKey &&
+            row.getAttribute('aria-selected') !== 'false') scene.completed = witness(scene.rowKey)
+        }, 160)
+      }
     }
     // MutationObserver runs before paint: transfer the first frame in this checkpoint.
     // Later frames remain owned by the shared background scheduler.
-    if (handover && !document.hidden && !prefersReducedMotion()) {
+    if (handover && focused && !document.hidden && !prefersReducedMotion()) {
       cancelMotionFrame(frame)
       frame = 0
       draw(performance.now())
@@ -343,6 +412,8 @@ export function installSessionGalaxy(): () => void {
   const observer = new MutationObserver(records => {
     const rowSelector = cssSelector('sessionRow')
     const changed = records.some(record => {
+      // A recycled row can lose its session selector before this callback runs.
+      if (record.attributeName === 'data-row-key' && record.target instanceof HTMLElement && scenes.has(record.target)) return true
       if (record.type === 'childList') {
         const nodes = [...record.addedNodes, ...record.removedNodes]
         if (nodes.length && nodes.every(node => node instanceof HTMLCanvasElement && node.classList.contains('lumina-session-galaxy'))) return false
@@ -357,11 +428,14 @@ export function installSessionGalaxy(): () => void {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-state'],
+    attributeFilter: ['data-state', 'data-row-key', 'aria-selected'],
   })
   const resume = () => {
     lastDraw = 0
-    if (disposed || document.hidden || prefersReducedMotion()) return
+    if (disposed) return
+    if (document.hidden || !document.hasFocus()) return pause()
+    focused = true
+    if (prefersReducedMotion()) return
     recoverSessionCloudCache()
     invalidateGeometry()
     schedule()
@@ -382,10 +456,9 @@ export function installSessionGalaxy(): () => void {
     paletteObserver.disconnect()
     themeMedia?.removeEventListener('change', refreshPalette)
     cancelAnimationFrame(paletteFrame)
-    window.removeEventListener('blur', resetClock)
+    window.removeEventListener('blur', pause)
     window.removeEventListener('resize', invalidateGeometry)
     window.removeEventListener('scroll', invalidateGeometry, { capture: true } as EventListenerOptions)
-    document.removeEventListener('visibilitychange', resetClock)
     stopMotion()
     cancelMotionFrame(frame)
     scanQueued = false

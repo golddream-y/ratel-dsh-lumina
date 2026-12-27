@@ -28,6 +28,11 @@ describe('team workspace', () => {
   }
   const get = (selector: string) => host.querySelector<HTMLElement>(selector)!
   const all = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)]
+  const identity = (element: HTMLElement) => ({
+    tone: element.dataset.lmTone,
+    mark: element.querySelector('.lumina-whale-body') ? 'whale'
+      : element.querySelector('[data-lm-mark] > svg > path')?.getAttribute('d'),
+  })
   const click = (selector: string, i = 0) => act(() => all(selector)[i]!.click())
   beforeEach(() => {
     view = {}
@@ -39,6 +44,23 @@ describe('team workspace', () => {
     act(() => root.unmount())
     host.remove()
     vi.clearAllMocks()
+  })
+
+  it('identifies Lumina outside the session heading and live status in both layouts', () => {
+    const rootTitle = '调用 Agent 团队试用'
+    render({ shared: false, rootTitle, motion: true })
+    const signature = get('[data-lt-signature]')
+    expect(signature.textContent).toBe('Lumina')
+    expect(signature.title).toBe('由流光（Ratel Lumina）提供')
+    expect(signature.querySelector('[data-lumina-mark="lumina"] svg')).not.toBeNull()
+    expect(signature.querySelector('.lumina-ring-periodic')).toBeNull()
+    expect(signature.closest('h1, button, [role="status"]')).toBeNull()
+    expect(get('h1').title).toBe(rootTitle)
+    render({ locale: 'en', shared: true, rootTitle })
+    click('.lt-toggle button', 1)
+    expect(all('[data-lt-signature]')).toHaveLength(1)
+    expect(get('[data-lt-signature]').getAttribute('aria-label')).toBe('Provided by Ratel Lumina')
+    expect(get('h1').title).toBe(rootTitle)
   })
 
   it('shows local members and native navigation without exposing retained tasks', () => {
@@ -63,6 +85,41 @@ describe('team workspace', () => {
     click('.lt-profile .lt-link')
     expect(back).toHaveBeenCalledTimes(2)
     expect(open).toHaveBeenCalledOnce()
+  })
+
+  it('keeps graph and list identities in sync through filtering, activity changes and new arrivals', () => {
+    render({ shared: false })
+    const lead = identity(get('[data-lm-node=r]'))
+    const a = identity(get('[data-lm-node=a]'))
+    const b = identity(get('[data-lm-node=b]'))
+    expect(lead).toEqual({ tone: 'lead', mark: 'whale' })
+    expect(a.tone).not.toBe(b.tone)
+    expect(a.mark).not.toBe(b.mark)
+    expect(all('.lt-summary [data-lm-badge]').map(identity)).toEqual([lead, a, b])
+
+    click('[data-lm-node=b]')
+    expect(identity(get('.lt-summary [data-lm-badge]'))).toEqual(b)
+    const joined = Array.from({ length: 6 }, (_, i) => ({ ...members[2]!, id: 'new-' + i }))
+    render({ shared: false, members: [members[0]!, ...joined, { ...members[2]!, status: 'running' }, members[1]!] })
+    expect(identity(get('[data-lm-node=a]'))).toEqual(a)
+    expect(identity(get('[data-lm-node=b]'))).toEqual(b)
+    expect(identity(get('.lt-summary [data-lm-badge]'))).toEqual(b)
+    click('.lt-all')
+    const children = all('[data-lm-node]').slice(1).map(identity)
+    expect(children.every(child => child.tone && child.mark && child.mark !== 'whale')).toBe(true)
+    expect(new Set(children.map(child => child.tone)).size).toBe(8)
+    expect(all('.lt-summary [data-lm-badge]').map(identity)).toEqual([lead, ...children])
+  })
+
+  it('reuses only confirmed owner identities in shared tasks and the filtered assignment', () => {
+    render({ tasks: tasks.map(t => t.id === 'three' ? { ...t, ownerId: 'missing', ownerName: '开发' } : t) })
+    const a = identity(get('[data-lm-node=a]'))
+    expect(all('.lt-owner').map(owner => {
+      const badge = owner.querySelector<HTMLElement>('[data-lm-badge]')
+      return badge && identity(badge)
+    })).toEqual([a, null, null, identity(get('[data-lm-node=r]'))])
+    click('[data-lm-node=a]')
+    expect(identity(get('.lt-assignment [data-lm-badge]'))).toEqual(a)
   })
 
   it('can focus a single member by ID from either view and return to the whole team', () => {

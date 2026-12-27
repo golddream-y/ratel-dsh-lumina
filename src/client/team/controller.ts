@@ -55,14 +55,16 @@ export interface TeamServices {
 interface RootState {
   seen: boolean
   dismissed: boolean
+  entryViewed?: boolean
   empty?: boolean
   enteringUntil?: number
 }
 
-// A baseline is local to one visit. Only the user's dismissal and the once-only
-// smart trigger outlive a switch. A blocked signal is consumed immediately.
+// A baseline is local to one visit. Dismissal, the smart trigger and the
+// acknowledgement of the current team invitation belong to the root across visits.
 export class TeamController {
   private roots = new Map<string, RootState>()
+  private entryListeners = new Set<() => void>()
   private views = new WeakMap<AbortSignal, BoardView>()
   private lifetime = new AbortController()
   private composing = false
@@ -105,6 +107,23 @@ export class TeamController {
 
   chinese() {
     return this.host.locale.getSnapshot().active.startsWith('zh')
+  }
+
+  // Header and pane are separate React slots. A click or tab registration
+  // alone does not prove that the user has seen the team.
+  subscribeEntry = (listener: () => void) => {
+    this.entryListeners.add(listener)
+    return () => this.entryListeners.delete(listener)
+  }
+
+  entryViewed(id: string) {
+    return this.roots.get(id)?.entryViewed === true
+  }
+
+  setEntryViewed(id: string, viewed: boolean) {
+    if (this.disposed || this.entryViewed(id) === viewed) return
+    this.state(id).entryViewed = viewed
+    this.entryListeners.forEach(listener => listener())
   }
 
   observe(id: string, content: boolean | undefined, doc: Document) {
@@ -229,5 +248,6 @@ export class TeamController {
       } catch { /* layout already released */ }
     }
     this.roots.clear()
+    this.entryListeners.clear()
   }
 }

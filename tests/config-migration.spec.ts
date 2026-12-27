@@ -1,5 +1,42 @@
-import { describe, expect, it } from 'vitest'
-import { parseConfig } from '../src/client/core/config.ts'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  BRAND_MARKS, LEGACY_STORAGE_KEY, STORAGE_KEY, parseConfig, readConfig, writeConfig,
+} from '../src/client/core/config.ts'
+
+describe('sidebar brand mark migration', () => {
+  it('defaults to the coral whale and keeps explicit marks even with an invalid accent', () => {
+    expect(parseConfig(null)).toMatchObject({ brand: 'deepseek', brandMark: 'coral-whale' })
+    expect(parseConfig(JSON.stringify({ version: 1, brand: 'unknown', brandMark: 'lumina' })))
+      .toMatchObject({ brand: 'deepseek', brandMark: 'lumina' })
+  })
+
+  it.each([
+    ['ratel', 'blue-whale'],
+    ['deepseek', 'coral-whale'],
+    ['unknown', 'coral-whale'],
+  ])('uses the validated %s accent for missing or invalid marks', (brand, expected) => {
+    for (const brandMark of [undefined, null, false, 'invalid']) {
+      expect(parseConfig(JSON.stringify({ version: 1, brand, brandMark })).brandMark).toBe(expected)
+    }
+  })
+
+  it('keeps the migrated mark when the accent changes and saves both while disabled', ({ onTestFinished }) => {
+    const data = new Map([[LEGACY_STORAGE_KEY, JSON.stringify({ version: 1, brand: 'ratel', effects: { brand: false } })]])
+    vi.stubGlobal('localStorage', { getItem: data.get.bind(data), setItem: data.set.bind(data) })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const migrated = readConfig()
+    expect(migrated).toMatchObject({ brandMark: 'blue-whale', effects: { brand: false } })
+    expect(writeConfig({ ...migrated, brand: 'deepseek' })).toBe(true)
+    expect(JSON.parse(data.get(STORAGE_KEY)!)).toMatchObject({ brand: 'deepseek', brandMark: 'blue-whale' })
+    for (const brandMark of BRAND_MARKS) {
+      for (const brand of ['deepseek', 'ratel'] as const) {
+        const config = { ...migrated, brand, brandMark }
+        expect(writeConfig(config)).toBe(true)
+        expect(readConfig()).toEqual(config)
+      }
+    }
+  })
+})
 
 describe('team workspace preferences', () => {
   it('adds team defaults to existing settings and rejects invalid fields independently', () => {
@@ -17,6 +54,20 @@ describe('team workspace preferences', () => {
 })
 
 describe('independent navigation effect migration', () => {
+  it('defaults status indicators independently of the old session motion switch', () => {
+    expect(parseConfig(null).effects).toMatchObject({ sessionAwareness: true, sessionActivity: true })
+    for (const sessionAwareness of [undefined, 'false', null, 0]) {
+      const effects = { sessionActivity: false, sessionAwareness }
+      expect(parseConfig(JSON.stringify({ version: 1, effects })).effects)
+        .toMatchObject({ sessionActivity: false, sessionAwareness: true })
+    }
+  })
+  it('keeps explicit status and motion preferences independent', () => {
+    for (const sessionActivity of [true, false]) {
+      const effects = { sessionActivity, sessionAwareness: false }
+      expect(parseConfig(JSON.stringify({ version: 1, effects })).effects).toMatchObject(effects)
+    }
+  })
   it('preserves the old disabled navigation intent', () => {
     const config = parseConfig(JSON.stringify({version:1,effects:{sessionActivity:false,sendTransition:'ghost'}}))
     expect(config.effects.panelMotion).toBe(false)

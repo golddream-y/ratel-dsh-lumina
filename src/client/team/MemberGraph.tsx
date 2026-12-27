@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { BrandMark } from '../brand/artwork.tsx'
+import { MemberMark, memberBadges, type MemberBadges } from './MemberBadge.tsx'
 import { REDUCE_MOTION_QUERY } from '../core/motion.ts'
 import { SilkPaint, Branch } from './MemberSilk.tsx'
 import { LeadHalo } from './LeadHalo.tsx'
@@ -7,6 +7,7 @@ import type { TeamMember } from './model.ts'
 
 interface GraphProps {
   shared?: boolean
+  badges?: MemberBadges
   members: readonly TeamMember[]
   selected?: string
   onSelect: (id: string) => void
@@ -124,44 +125,30 @@ function useGraphMotion({ members, motion, entering }: GraphProps) {
   return graph
 }
 
-// Distinct abstract marks. No role, assignment, or activity is inferred from
-// a member's name or message text.
-const marks = [
-  'm3 8 9-5 9 5-9 5z M3 12l9 5 9-5M3 16l9 5 9-5',
-  'M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM3 9h18M9 9v11',
-  'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',
-  'M12 2.5 21.5 12 12 21.5 2.5 12zM7 12l5-5 5 5-5 5z',
-  'M4 16l8-13 8 13-8 5zM4 16l8-5 8 5M12 3v8',
-  'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z',
-]
-
-function Node({ member, mark, y, parent, root, selected, onSelect, locale, shared = true, delay = 0, children }: {
-  member: TeamMember; mark: number; y: number; parent?: TeamMember; root: boolean; delay?: number; children?: ReactNode
+function Node({ member, badges, y, parent, root, selected, onSelect, locale, shared = true, delay = 0, children }: {
+  member: TeamMember; badges: MemberBadges; y: number; parent?: TeamMember; root: boolean; delay?: number; children?: ReactNode
 } & Pick<GraphProps, 'selected' | 'onSelect' | 'locale' | 'shared'>) {
+  const badge = badges.get(member.id)!
   const status = memberStatus(member.status, locale)
   const name = parent ? `${parent.name} → ${member.name}` : member.name
   const action = shared ? (locale === 'zh' ? '查看分工' : 'Show assignments')
     : (locale === 'zh' ? '查看成员' : 'View member')
   return <button type="button" data-lm-node={member.id} data-lm-status={member.status}
-    data-lm-tone={mark % marks.length} data-lm-parent={!parent || undefined} data-lm-root={root || undefined} data-lm-delay={delay}
+    data-lm-tone={badge.tone} data-lm-parent={!parent || undefined} data-lm-root={root || undefined} data-lm-delay={delay}
     aria-pressed={selected === member.id} title={name}
     aria-label={`${name} · ${status} · ${action}`}
     style={{ '--lm-stagger': `${delay}ms`, transform: `translate(calc(var(--lm-icon) * -.5), calc(${y} * var(--lm-unit) - 50%))` } as CSSProperties}
     onClick={() => onSelect(member.id)}>
-    <span data-lm-mark="" aria-hidden="true">
+    <MemberMark badge={badge}>
       <span data-lm-wave="" />
       {children}
-      {root ? <BrandMark periodic={false} size={42}/> :
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d={marks[mark % marks.length]} fill="currentColor" fillOpacity=".12" />
-        </svg>}
-    </span>
+    </MemberMark>
     <span data-lm-label=""><span>{member.name}</span><small>{status}</small></span>
   </button>
 }
 
-function Family({ parent, children, props, indices }: {
-  parent: TeamMember; children: TeamMember[]; props: GraphProps; indices: Map<string, number>
+function Family({ parent, children, props, badges }: {
+  parent: TeamMember; children: TeamMember[]; props: GraphProps; badges: MemberBadges
 }) {
   const uid = 'lm-' + useId().replace(/[^a-zA-Z0-9_-]/g, '') + '-'
   const n = children.length
@@ -178,21 +165,21 @@ function Family({ parent, children, props, indices }: {
       {rows.map(({ member, y, delay }, index) => <Branch key={member.id} index={index} count={n} delay={delay} id={member.id} running={member.status === 'running'} uid={uid} y={y}
         height={height} selected={props.selected === member.id}/>)}
     </svg>}
-    <Node {...props} member={parent} root={parent === props.members[0]} mark={indices.get(parent.id)!} y={height/2}>
+    <Node {...props} member={parent} root={parent === props.members[0]} badges={badges} y={height/2}>
       {parent === props.members[0] && <LeadHalo members={props.members} branches={rows}/>}
     </Node>
     {rows.map(({ member, y, delay }) => <Node key={member.id} {...props} member={member} delay={delay}
-      mark={indices.get(member.id)!} root={false} parent={parent} y={y}/>)}
+      badges={badges} root={false} parent={parent} y={y}/>)}
   </div>
 }
 
 export function MemberGraph(props: GraphProps) {
   const graph = useGraphMotion(props)
   const { members } = props
-  const indices = new Map(members.map((member, i) => [member.id, Math.max(0, i-1)]))
+  const badges = props.badges ?? memberBadges(members)
   const families = new Map<string, TeamMember[]>()
   for (const child of members.slice(1)) {
-    if (!child.parentId || !indices.has(child.parentId) || child.parentId === child.id) continue
+    if (!child.parentId || !badges.has(child.parentId) || child.parentId === child.id) continue
     const children = families.get(child.parentId) ?? []
     children.push(child)
     families.set(child.parentId, children)
@@ -201,8 +188,8 @@ export function MemberGraph(props: GraphProps) {
     {members.map((member, i) => {
       const children = families.get(member.id)
       // Keep unknown parentage unconnected. Nested parents get their own fan.
-      if (!children && i && member.parentId && member.id !== member.parentId && indices.has(member.parentId)) return null
-      return <Family key={member.id} parent={member} children={children ?? []} props={props} indices={indices}/>
+      if (!children && i && member.parentId && member.id !== member.parentId && badges.has(member.parentId)) return null
+      return <Family key={member.id} parent={member} children={children ?? []} props={props} badges={badges}/>
     })}
   </div>
 }

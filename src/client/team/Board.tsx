@@ -2,9 +2,12 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { REDUCE_MOTION_QUERY } from '../core/motion.ts'
 import type { TeamMember, TeamTask } from './model.ts'
 import { MemberGraph, memberStatus } from './MemberGraph.tsx'
+import { MemberBadge, memberBadges, type MemberBadges } from './MemberBadge.tsx'
+import { TeamSignature } from './TeamSignature.tsx'
 
 /** The tab owns this view. Only UI coordinates and identities survive hiding it. */
 export interface BoardView {
+  badges?: MemberBadges
   dependencies?: boolean
   person?: string
   task?: string
@@ -228,6 +231,8 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   const zh = locale === 'zh'
   // DSH retains the last task board when collaboration is switched off.
   const { items, index, directory } = useMemo(() => project(shared ? tasks : [], members, zh), [shared, tasks, members, zh])
+  const badges = useMemo(() => memberBadges(members, view.badges), [members, view])
+  useLayoutEffect(() => { view.badges = badges }, [view, badges])
   const [showDependencies, setDependencies] = useState(shared && !!view.dependencies)
   const dependencies = shared && showDependencies
   const [revealMembers, setRevealMembers] = useState(entering && !dependencies)
@@ -369,15 +374,16 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   return <div data-lumina-team="" ref={board} onScroll={e => { view.scrollTop = e.currentTarget.scrollTop }}>
     <div className="lt-body">
       <div className="lt-intro" ref={intro}>
-        <div>
+        <div className="lt-title">
           <h1 title={rootTitle}><span>{heading}</span>{rootTitle && <span>{rootTitle}</span>}</h1>
-          <div className="lt-meta" role="status">
-            {stale ? <span className="lt-alert">{zh ? '同步中断 · 上次同步结果' : 'Sync interrupted · Last synced data'}</span>
-              : request ? goToRoot
-                ? <button type="button" className="lt-alert" onClick={goToRoot}>{request}<Icon name="open" /></button>
-                : <span className="lt-alert">{request}</span>
-              : zh ? `${members.length} 名成员 · ${running} 人运行中` : `${members.length} member${members.length === 1 ? '' : 's'} · ${running} running`}
-          </div>
+          <TeamSignature zh={zh} />
+        </div>
+        <div className="lt-meta" role="status">
+          {stale ? <span className="lt-alert">{zh ? '同步中断 · 上次同步结果' : 'Sync interrupted · Last synced data'}</span>
+            : request ? goToRoot
+              ? <button type="button" className="lt-alert" onClick={goToRoot}>{request}<Icon name="open" /></button>
+              : <span className="lt-alert">{request}</span>
+            : zh ? `${members.length} 名成员 · ${running} 人运行中` : `${members.length} member${members.length === 1 ? '' : 's'} · ${running} running`}
         </div>
         {shared && <div role="group" aria-label={zh ? '关系图' : 'Diagram'} className="lt-toggle">
           <button type="button" aria-pressed={!dependencies} onClick={() => setDependencies(false)}>{graph}</button>
@@ -397,7 +403,7 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
           {dependencies
             ? <Dependencies items={items} selected={chosen?.task.id} select={select} zh={zh} />
             : <MemberGraph members={stale ? members.map(m => ({ ...m, status: 'unknown' as const })) : members}
-                shared={shared} selected={person?.id} onSelect={toggleMember}
+                badges={badges} shared={shared} selected={person?.id} onSelect={toggleMember}
                 motion={motion && !stale} entering={revealMembers} locale={locale} />}
         </section>
         {!shared ? <section className="lt-profile" aria-label={teamHeading}>
@@ -409,12 +415,16 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
             {(person ? [person] : members).map(member => {
               const state = stale ? 'unknown' : member.status
               return <li key={member.id}>
-                <button type="button" className="lt-summary" aria-pressed={person?.id === member.id} onClick={() => toggleMember(member.id)}>
-                  <span className="lt-name">
-                    <strong title={member.name}>{member.name}</strong>
-                    <small data-lt-status={state}>{memberStatus(state, locale)}</small>
+                <button type="button" className="lt-summary" aria-pressed={person?.id === member.id} onClick={() => toggleMember(member.id)}
+                  title={person ? (zh ? '查看全部成员' : 'Show all members') : (zh ? '只看这位成员的分工' : 'Show only this member')}>
+                  <MemberBadge badge={badges.get(member.id)} status={state} />
+                  <span className="lt-info">
+                    <span className="lt-name">
+                      <strong title={member.name}>{member.name}</strong>
+                      <small data-lt-status={state}>{memberStatus(state, locale)}</small>
+                    </span>
+                    {member.description && <span>{member.description}</span>}
                   </span>
-                  {member.description && <span>{member.description}</span>}
                 </button>
                 {conversation(member)}
               </li>
@@ -428,7 +438,11 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
                 <i aria-hidden="true"><i style={{ width: done / items.length * 100 + '%' }} /></i></span>}
           </div>
           {person && <div className="lt-assignment">
-            <div><span>{memberStatus(stale ? 'unknown' : person.status, locale)}</span>{conversation(person)}</div>
+            <div>
+              <span><MemberBadge badge={badges.get(person.id)} status={stale ? 'unknown' : person.status} />
+                {memberStatus(stale ? 'unknown' : person.status, locale)}</span>
+              {conversation(person)}
+            </div>
             {person.description && <p>{person.description}</p>}
           </div>}
           {!shown.length && <p className="lt-note">{person
@@ -454,7 +468,11 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
                 onClick={() => setTask(expanded ? undefined : task.id)}>
                 <span data-phase={phase}><Icon name={phase} /></span>
                 <span><strong title={task.subject}>{task.subject}</strong><small title={progress}>{progress}</small></span>
-                {!person && <span className="lt-owner">{task.ownerId && <Icon name="member" />}<span title={ownerLabel}>{ownerLabel}</span></span>}
+                {!person && <span className="lt-owner">
+                  {owner ? <MemberBadge badge={badges.get(owner.id)} status={stale ? 'unknown' : owner.status} />
+                    : task.ownerId && <Icon name="member" />}
+                  <span title={ownerLabel}>{ownerLabel}</span>
+                </span>}
                 <Icon name="chevron" />
               </button>
               {expanded && <div id={detail} className="lt-extra">

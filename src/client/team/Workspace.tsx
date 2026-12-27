@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import type { TeamController, TeamTab, Source } from './controller.ts'
 import { requestStatus, roster, visibleTasks, type Child, type SessionList, type Statuses, type TeamProjection } from './model.ts'
 import { Board } from './Board.tsx'
+import { TeamSignature } from './TeamSignature.tsx'
 import { mainEditor, mainRequestCard } from '../adapter/targets.ts'
 import { REDUCE_MOTION_QUERY } from '../core/motion.ts'
 
@@ -32,6 +33,7 @@ export function TeamGlyph({ size = 22, className }: { size?: number; className?:
 
 function EmptyTeam({ zh }: { zh: boolean }) {
   return <div data-lumina-team-empty="" role="status">
+    <TeamSignature zh={zh} />
     <TeamGlyph size={40} />
     <h2>{zh ? '还没有子智能体' : 'No subagents yet'}</h2>
     <p>{zh
@@ -63,6 +65,27 @@ function useRoot({ scope, controller }: Props) {
   return { id, zh, root, team, direct, shared, hasMembers, ready }
 }
 
+const emptyStatuses: Statuses = new Map()
+const noStatus: Hook<Statuses> = select => select(emptyStatuses)
+
+// Ordinary delegation does not turn on agentTeam. Follow the same reachable
+// local members as the panel without requesting catalogs from the header.
+function useRunningCount(scope: SessionProps, direct: readonly Child[] | undefined) {
+  const id = scope.sessionId
+  const list = scope.useSessions(s => direct && s.phase === 'ready' ? s : undefined)
+  const local = useMemo(() => list && roster(id, direct, list, emptyStatuses, undefined, false).addresses,
+    [id, direct, list])
+  const useStatus = scope.useSessionStatus ?? noStatus
+  return useStatus(statuses => {
+    if (!local || !list) return 0
+    let count = 0
+    for (const child of local.keys()) {
+      if (statuses.get(child)?.running ?? list.byId[child]?.running) count++
+    }
+    return count
+  })
+}
+
 function Entry(props: Props) {
   const { controller, scope } = props
   const { id, root, ready, zh, team, direct, shared, hasMembers } = useRoot(props)
@@ -71,36 +94,71 @@ function Entry(props: Props) {
   const loading = scope.useSessions(s => s.phase !== 'ready')
   const config = useSource(controller.store)
   const button = useRef<HTMLButtonElement>(null)
+  const reflection = useRef<HTMLSpanElement>(null)
+  const previous = useRef<boolean | undefined>(undefined)
+  const viewed = useSyncExternalStore(controller.subscribeEntry, () => controller.entryViewed(id))
+  const current = active && ready && !loading
+  const collaboration = current && team?.failure === undefined ? team?.enabled : undefined
+  const running = useRunningCount(scope, current && hasMembers ? direct : undefined)
+  const engaged = running > 0 || collaboration === true ? true
+    : collaboration === false && direct !== undefined ? false : undefined
+  const guide = engaged === true && !viewed
+  const invite = guide && running === 0
   const [failed, setFailed] = useState(false)
   const content = ready && !loading && team && direct
     ? hasMembers || (shared && team.tasks.some(task => task.status !== 'deleted'))
     : undefined
 
+  useLayoutEffect(() => {
+    // Clear the invitation only at the end of a known episode, never on disconnect.
+    if (engaged === false) controller.setEntryViewed(id, false)
+    if (viewed || engaged === false) setFailed(false)
+  }, [controller, id, engaged, viewed])
+
+  useEffect(() => {
+    const justEnabled = previous.current === false && engaged === true
+    previous.current = engaged
+    const light = reflection.current
+    if (!justEnabled || !light || !invite || !config.teamMotion) return
+    const doc = light.ownerDocument
+    if (doc.hidden || !doc.hasFocus() || doc.defaultView?.matchMedia?.(REDUCE_MOTION_QUERY).matches) return
+    const sweep = light.animate?.([
+      { transform: 'translateX(-100%)' },
+      { transform: 'translateX(100%)' },
+    ], { duration: 1050, easing: 'cubic-bezier(.25,.55,.32,1)' })
+    return () => sweep?.cancel()
+  }, [engaged, invite, config.teamMotion])
+
   useEffect(() => {
     if (!active) return
     // Record an empty baseline before the shortcut itself becomes visible.
-    const el = button.current
-    const doc = el?.ownerDocument ?? document
-    const first = controller.observe(id, content, doc)
-    if (!first || !el || !config.teamMotion || doc.hidden || !doc.hasFocus()
-      || doc.defaultView?.matchMedia?.(REDUCE_MOTION_QUERY).matches) return
-    const pulse = el.animate?.([{ opacity: .62 }, { opacity: 1, backgroundColor: 'var(--lumina-brand-soft)' },
-      { opacity: 1 }], { duration: 220, easing: 'ease-out' })
-    return () => pulse?.cancel()
-  }, [active, content, controller, id, config.teamMotion])
+    controller.observe(id, content, button.current?.ownerDocument ?? document)
+  }, [active, content, controller, id])
 
   if (!active || !(shared || hasMembers)) return null
-  const title = failed ? (zh ? '暂时无法打开团队，请重试' : 'Team unavailable, try again') : (zh ? '打开团队' : 'Open team')
+  const title = failed ? (zh ? '暂时无法打开团队，请重试' : 'Team unavailable, try again')
+    : running > 0 ? (zh ? `${running} 个子智能体运行中，打开团队面板`
+      : `${running} ${running === 1 ? 'subagent' : 'subagents'} running. Open team panel`)
+    : collaboration ? (zh ? '团队协作已启用，打开团队面板' : 'Teamwork enabled. Open team panel')
+    : (zh ? '打开团队' : 'Open team')
   return <button ref={button} type="button" data-lumina-team-entry="" title={title} aria-label={title}
+    data-guide={guide || undefined} data-shared={collaboration || undefined}
+    data-running={running > 0 || undefined} data-motion={config.teamMotion || undefined}
     onClick={() => setFailed(!controller.open(id))}>
+    {invite && config.teamMotion && <span ref={reflection} aria-hidden="true" />}
+    {running > 0 && config.teamMotion &&
+      <svg data-lt-wave="" aria-hidden="true" viewBox="0 0 120 12" preserveAspectRatio="none">
+        {/* Two identical periods let the wave travel a full button width without a seam. */}
+        <path fill="var(--lt-violet)" opacity=".36" d="M0 7C11 10 20 1 32 4S49 4 60 7C71 10 80 1 92 4S109 4 120 7V12H0Z"/>
+        <path fill="currentColor" opacity=".25" d="M0 3C11 3 19 10 30 10S49 3 60 3S79 10 90 10S109 3 120 3V12H0Z"/>
+        <path fill="none" stroke="currentColor" strokeOpacity=".62" d="M0 3C11 3 19 10 30 10S49 3 60 3S79 10 90 10S109 3 120 3"/>
+      </svg>}
     <svg viewBox="0 0 24 24" fill="none" width="16" height="16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-      <circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7M17 14a6 6 0 0 1 5 6"/>
+      <circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0"/>
+      <path data-lt-partner="" d="M16 4.5a4 4 0 0 1 0 7M17 14a6 6 0 0 1 5 6"/>
     </svg>{zh ? '团队' : 'Team'}{failed && ' !'}
   </button>
 }
-
-const emptyStatuses: Statuses = new Map()
-const noStatus: Hook<Statuses> = select => select(emptyStatuses)
 
 function VisibleBoard({ controller, scope, tab }: Props & { tab: TeamTab }) {
   const { id, root, ready, zh, team, direct, shared, hasMembers } = useRoot({ controller, scope })
@@ -130,6 +188,11 @@ function VisibleBoard({ controller, scope, tab }: Props & { tab: TeamTab }) {
     controller.shown(id)
     return () => controller.hidden(id)
   }, [controller, id])
+
+  const engaged = shared || directory.members.some(member => member.parentId && member.status === 'running')
+  useLayoutEffect(() => {
+    if (engaged && !stale) controller.setEntryViewed(id, true)
+  }, [controller, id, engaged, stale])
 
   // Only visible views discover missing descendant catalogs. The session service
   // coalesces reads; never open a chat, retain a child or start a migration here.

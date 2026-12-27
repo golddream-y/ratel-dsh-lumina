@@ -1,39 +1,6 @@
 // Local review only. The fixture never reads or writes a DSH session.
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
-const paths = {
-  panel:'M4 4h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 1-2ZM9 4v16',
-  panelRight:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM15 4v16',
-  new:'M21 11a9 9 0 0 1-9 9 9 9 0 0 1-4-.8L3 21l1.3-5A9 9 0 1 1 21 11ZM12 8v7m-3.5-3.5h7',
-  puzzle:'M9 5a3 3 0 1 1 6 0v2h2a3 3 0 1 1 0 6h-2v3a3 3 0 1 1-6 0v-3H7a3 3 0 1 1 0-6h2Z',
-  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
-  grid:'M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM14 7h6m-3-3v6',
-  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
-  tune:'M3 7h10m5 0h3M3 17h3m5 0h10M18 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M11 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
-  folder:'M2 18V6q0-2 2-2h5l2 2h8q2 0 2 2v2M2 18l2-7q.3-1 1.5-1H21q1 0 .8 1l-2 7q-.3 1-1.5 1H3q-1 0-1-1Z',
-  folderAdd:'M21 14v4q0 2-2 2H5q-2 0-2-2V6q0-2 2-2h4l3 3h2m5-4v8m-4-4h8',
-  team:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 20a7 6 0 0 1 14 0M16 4.2a4 4 0 0 1 0 7.6M17.5 14.5A6 6 0 0 1 22 20',
-  settings:'M10 2h4l.7 2.2 2 .9L19 4.6l2.1 3.5-1.6 1.8v4.2l1.6 1.8-2.1 3.5-2.3-.5-2 .9L14 22h-4l-.7-2.2-2-.9-2.3.5-2.1-3.5 1.6-1.8V9.9L2.9 8.1 5 4.6l2.3.5 2-.9zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
-  right:'M9 6l6 6-6 6',left:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',close:'M5 5l14 14M5 19 19 5',
-  up:'M12 20V4m-7 7 7-7 7 7',plus:'M4 12h16M12 4v16',go:'M6 18 18 6M6 6h12v12',
-  files:'M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10v3M9 8h11v13H9zM12 12h5m-5 4h4',
-  code:'M7 7l-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
-  copy:'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1',
-  shield:'M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6ZM8.5 12l2.5 2.5 4.5-5',
-  maximize:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
-  shrink:'M9 4v5H4m16 0h-5V4M9 20v-5H4m16 0h-5v5',
-  tree:'M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v4m-6 4v-4h12v4',
-  route:'M3 3h6v6H3zm12 12h6v6h-6zM9 6h6q5 0 5 5M15 18H9q-5 0-5-5',
-  play:'M5 4q0-2 2-1l13 8q2 1 0 2L7 21q-2 1-2-1Z',check:'M4 12l5 5L20 6',
-  done:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
-  run:'M21 12a9 9 0 1 1-9-9M17 4.5l.1.1m2.7 3 .1.1',
-  lock:'M6 10h12q1 0 1 2v7q0 1-1 1H6q-1 0-1-1v-7q0-2 1-2Zm2 0V7a4 4 0 1 1 8 0v3M12 14v2',
-  pin:'M11 3h2q6 1 6 8v4l2 2H3l2-2v-4q0-7 6-8Zm-1 17q2 3 4 0',
-  sparkle:'M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z'
-}
-function icon(name){
-  return `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
-}
 $$('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);if(el.ariaLabel) el.title=el.ariaLabel})
 
 const stages=['等待审批','已批准访问','接口完成','前端认领','接口重开','断开连接','已拒绝访问']
@@ -45,7 +12,7 @@ const autoCopy={
 }
 const settings=[
   ['motion','sparkle','视觉与动效','控制运行提示、连线流光和界面过渡。'],
-  ['awareness','pin','状态感知','在会话列表提示运行变化和待处理请求。'],
+  ['awareness','pin','状态感知','首次协作时，在对话标题旁点亮团队入口。'],
   ['team','team','团队工作区','从主会话打开右侧的分工和依赖视图。']
 ]
 const state={
@@ -55,6 +22,36 @@ const state={
   auto:'smart',review:null,dismissed:false,seen:false
 }
 const root=$('#app')
+const sessionTree = SessionRows.mount($('.history'), [
+  {name:'report-center',sessions:[
+    {id:'report',name:'实现报表导出',time:'刚刚'},
+    {id:'filters',name:'优化筛选项交互',time:'2 小时'},
+    {id:'access',name:'报表权限校验',time:'昨天'},
+  ]},
+  {name:'design-system',sessions:[
+    {id:'table',name:'更新表格组件',time:'昨天'},
+    {id:'theme',name:'暗色模式适配',time:'2 天'},
+  ]},
+  {name:'ratel-lumina',sessions:[
+    {id:'silk',name:'优化光绸质感',time:'3 天'},
+    {id:'performance',name:'检查动效性能',time:'4 天'},
+  ]},
+], {selected:'report'})
+let sessionClient, sessionMotion
+function syncSessionMotion(){
+  if (!sessionClient) return
+  const enabled = state.all && state.motion
+  if (enabled === sessionMotion) return
+  sessionMotion = enabled
+  if (enabled) sessionClient.start()
+  else sessionClient.stop()
+}
+if (location.protocol !== 'file:') {
+  SessionRows.client().then(client => {
+    sessionClient = client
+    syncSessionMotion()
+  }).catch(() => console.warn('使用原生状态标记。生产动效预览需要 tools/serve-motion.mjs。'))
+}
 const narrow=matchMedia('(max-width:767px)')
 const draft={}
 const statuses={
@@ -395,6 +392,8 @@ function renderScenario(){
 }
 function refreshRoster(){
   const team=members()
+  sessionTree.setState('report', state.offline ? 'idle' : state.ask ? 'approval'
+    : team.some(m => m.status === 'running') ? 'running' : 'idle')
   $('.team-entry b').textContent=team.length
   $('#delegations summary span').textContent=`已创建 ${team.length-1} 个子智能体`
   $('#delegations p').textContent=team.slice(1).map(m=>m.title).join('、')
@@ -414,8 +413,9 @@ function showWorkspace(){
   const settingsButton=$(visible?'.tabs [data-do=settings]':'.chat header [data-do=settings]')
   if(menu.nextElementSibling!==settingsButton)settingsButton.before(menu)
   root.classList.toggle('no-team',!enabled)
+  if (!enabled || !state.awareness) $('.team-entry').classList.remove('notify')
   root.classList.toggle('full',visible&&state.full&&!narrow.matches)
-  root.classList.toggle('no-awareness',!state.all||!state.awareness)
+  syncSessionMotion()
   root.classList.toggle('still',!state.all||!state.motion)
   $('.team-entry').setAttribute('aria-pressed',visible)
   const showScope=root.classList.contains('full')||narrow.matches
@@ -529,8 +529,9 @@ function onTeamSignal(kind,preview=false){
     document.activeElement.matches('textarea, input, [contenteditable=true]')
   const open=eligible&&!blocked&&!state.dismissed&&state.closed&&state.team&&state.all
   const delay=preview?280:0
-  entry.classList.toggle('notify',!open&&state.closed&&state.all&&state.awareness)
-  if(first&&state.awareness)animate(entry,[
+  const canNotify = state.team && state.all && state.awareness
+  entry.classList.toggle('notify',!open&&state.closed&&canNotify)
+  if(first&&canNotify)animate(entry,[
     {color:'#667081',background:'transparent'},
     {color:'#245aec',background:'#e8f0ff',boxShadow:'0 0 10px #7fa8ff52',offset:.42},
     {color:'#667081',background:'transparent'}

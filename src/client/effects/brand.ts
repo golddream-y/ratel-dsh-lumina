@@ -5,10 +5,13 @@
  * client upgrade. The artwork is inline SVG generated from the package asset;
  * third-party bundles must not require Harness Client packages.
  *
- * Both presets retain the upstream mark geometry and apply enamel shading.
+ * The wordmark follows the accent. The coloured whales and Lumina ring
+ * own their colours within the mark slot.
  */
 
-import { BrandMark, BrandName } from '../brand/artwork.tsx'
+import { createElement } from 'react'
+import { SidebarMark, BrandName, type BrandArtworkProps } from '../brand/artwork.tsx'
+import type { BrandMarkPreset, BrandPreset } from '../core/config.ts'
 import { rootWithTarget } from '../adapter/selector.ts'
 import { occupySlot } from '../core/slots.ts'
 
@@ -26,7 +29,7 @@ const BRAND_SLOTS = ['sidebar.brand.mark', 'sidebar.brand.name'] as const
 const BRAND_PRIORITY = -20
 
 /** The full variable set each brand preset publishes. */
-export const PRESET_VARIABLES: Record<string, Record<string, string>> = {
+export const PRESET_VARIABLES = {
   ratel: {
     '--lumina-brand': '#2563EB',
     '--lumina-hi': '#FFFFFF',
@@ -50,9 +53,8 @@ export const PRESET_VARIABLES: Record<string, Record<string, string>> = {
  * @param preset - the active brand preset id.
  * @returns the stylesheet text.
  */
-export function brandCss(preset: string): string {
-  const variables = PRESET_VARIABLES[preset] ?? PRESET_VARIABLES.ratel ?? {}
-  const declarations = Object.entries(variables)
+export function brandCss(preset: BrandPreset): string {
+  const declarations = (color: BrandPreset) => Object.entries(PRESET_VARIABLES[color])
     .map(([name, value]) => `  ${name}: ${value};`)
     .join('\n')
   // Both presets are published as named variables so the settings preview can
@@ -64,9 +66,34 @@ export function brandCss(preset: string): string {
 ${presetAccents}
 }
 html[data-lumina][data-lumina-brand="${preset}"] {
-${declarations}
+${declarations(preset)}
 }
+.lumina-mark[data-lumina-mark="blue-whale"] { ${declarations('ratel')} }
+.lumina-mark[data-lumina-mark="coral-whale"] { ${declarations('deepseek')} }
 .lumina-mark { position: relative; pointer-events: none; display: inline-flex; align-items: center; flex-shrink: 0; }
+.lumina-ring-periodic .lumina-ring-body {
+  transform-origin: 50% 50%;
+  animation: lumina-ring-turn calc(var(--lumina-brand-sweep) * .8) ease-in-out infinite;
+}
+.lumina-ring-periodic .lumina-ring-light {
+  --lumina-glide: 392px;
+  animation: lumina-ring-reflect calc(var(--lumina-brand-sweep) * .4) cubic-bezier(.21,.32,.79,.68) infinite;
+  animation-delay: calc(var(--lumina-brand-sweep) * -.1);
+}
+.lumina-ring-periodic .lumina-ring-warm {
+  --lumina-glide: -392px;
+  animation-delay: calc(var(--lumina-brand-sweep) * -.3);
+}
+@keyframes lumina-ring-turn {
+  0%, 100% { transform: none; }
+  35% { transform: rotate(16deg) scaleX(.95); }
+  75% { transform: rotate(-12deg) scaleY(.97); }
+}
+/* In SVG units the band clears the facet before resetting behind the clip. */
+@keyframes lumina-ring-reflect {
+  from { transform: translateX(calc(-1 * var(--lumina-glide))); }
+  to { transform: translateX(var(--lumina-glide)); }
+}
 .lumina-whale-water { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .lumina-whale-periodic .lumina-whale-body { transform-origin: 50% 65%; animation: lumina-whale-float var(--lumina-brand-sweep) ease-in-out infinite; }
 .lumina-water-fall { opacity: 0; }
@@ -100,16 +127,15 @@ ${declarations}
 .lumina-name { display: inline-flex; align-items: center; min-width: 0; height: 24px; overflow: hidden; }
 .lumina-name-svg { display: block; height: 100%; width: auto; }
 .lumina-shine { animation: lumina-sweep var(--lumina-brand-sweep) cubic-bezier(.45, 0, .55, 1) infinite; }
-${rootWithTarget('composerInput', ':focus')} .lumina-shine,
-[data-lumina-streaming="on"] .lumina-shine {
+/* Keep the small reflection travelling even when DSH autofocuses the composer. */
+${rootWithTarget('composerInput', ':focus')} :is(.lumina-shine, .lumina-whale-periodic *, .lumina-ring-body),
+[data-lumina-streaming="on"] :is(.lumina-shine, .lumina-whale-periodic *, .lumina-ring-body) {
   animation-play-state: paused;
 }
-${rootWithTarget('composerInput', ':focus')} .lumina-whale-periodic *,
-[data-lumina-streaming="on"] .lumina-whale-periodic * { animation-play-state: paused; }
 html[data-lumina-motion-paused] .lumina-shine,
-html[data-lumina-motion-paused] .lumina-whale-periodic * { animation-play-state: paused !important; }
+html[data-lumina-motion-paused] :is(.lumina-whale-periodic, .lumina-ring-periodic) * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-  .lumina-whale-periodic *, .lumina-whale-water { animation: none !important; }
+  .lumina-whale-periodic *, .lumina-whale-water, .lumina-ring-periodic * { animation: none !important; }
   .lumina-whale-water { display: none; }
   .lumina-shine { animation: none; }
 }`
@@ -136,12 +162,15 @@ export function isOccupancyConflict(error: unknown): boolean {
  * Install the brand effect.
  *
  * @param ctx - the client context carrying the slot registry.
+ * @param preset - the independently selected sidebar mark.
  * @returns a disposer releasing the slot registrations.
  */
 export function installBrand(
   ctx: { slots: { inject: (key: string, callback: () => unknown) => () => void; register: (options: unknown, component: unknown) => () => void } },
+  preset: BrandMarkPreset,
 ): () => void {
   const disposers: Array<() => void> = []
+  const Mark = (props: BrandArtworkProps) => createElement(SidebarMark, { ...props, preset })
 
   for (const slot of BRAND_SLOTS) {
     disposers.push(
@@ -149,7 +178,7 @@ export function installBrand(
         ctx.slots,
         slot,
         { priority: BRAND_PRIORITY },
-        slot === 'sidebar.brand.name' ? BrandName : BrandMark,
+        slot === 'sidebar.brand.name' ? BrandName : Mark,
       ),
     )
   }

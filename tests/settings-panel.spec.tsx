@@ -91,14 +91,33 @@ describe('settings panel', () => {
   it('renders the master switch, every effect row and the five send modes', () => {
     render(DEFAULT_CONFIG)
     // The send transition is a mode selector, not a switch, so it has no checkbox.
-    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(17)
+    expect(container.querySelectorAll('input[type="checkbox"]').length).toBe(18)
     expect(container.textContent).toContain('effectBrand')
     expect(container.textContent).toContain('effectHero')
     expect(container.textContent).toContain('effectSendTransfer')
+    expect(container.textContent).toContain('effectSessionAwareness')
     expect(container.textContent).toContain('effectSessionActivity')
     for (const mode of ['transferModeOff', 'transferModeLiquid', 'transferModeFlow', 'transferModeDissolve', 'transferModeGhost']) {
       expect(container.textContent).toContain(mode)
     }
+  })
+
+  it.each([
+    ['effectSessionAwareness', 'effectSessionActivity', { sessionAwareness: false, sessionActivity: true }],
+    ['effectSessionActivity', 'effectSessionAwareness', { sessionAwareness: true, sessionActivity: false }],
+  ] as const)('stages and saves %s independently of %s', (label, other, expected) => {
+    const saves = render({ ...DEFAULT_CONFIG, teamWorkspace: false })
+    const toggle = switchFor(label)
+    act(() => toggle.click())
+    expect(toggle.checked).toBe(false)
+    expect(switchFor(other).disabled).toBe(false)
+    expect(switchFor(other).checked).toBe(true)
+    clickButton('cancel')
+    expect(toggle.checked).toBe(true)
+    act(() => toggle.click())
+    expect(saves).toHaveLength(0)
+    clickButton('save')
+    expect(saves[0]).toMatchObject({ teamWorkspace: false, effects: expected })
   })
 
   it('stages the team opening preference and moves focus with arrow keys', () => {
@@ -201,6 +220,50 @@ describe('settings panel', () => {
     })
     clickButton('save')
     expect(saves[0]?.brand).toBe('ratel')
+    expect(saves[0]?.brandMark).toBe('coral-whale')
+  })
+
+  it('previews an independent mark and wordmark, cancels both, and saves mark-only changes', () => {
+    const saves = render(DEFAULT_CONFIG)
+    const sample = container.querySelector<HTMLElement>('.lumina-brand-sample')!
+    const original = sample.style.getPropertyValue('--lumina-brand')
+    const selected = () => sample.querySelector<HTMLElement>('[data-lumina-mark]')?.dataset.luminaMark
+    expect(selected()).toBe('coral-whale')
+    clickButton('brandMark_lumina')
+    expect(selected()).toBe('lumina')
+    expect(sample.querySelector('.lumina-ring-periodic .lumina-ring-light')).not.toBeNull()
+    expect(container.querySelectorAll('.lumina-ring-periodic')).toHaveLength(1)
+    expect(sample.style.getPropertyValue('--lumina-brand')).toBe(original)
+    clickButton('brandRatel')
+    expect(selected()).toBe('lumina')
+    expect(sample.style.getPropertyValue('--lumina-brand')).not.toBe(original)
+    expect(saves).toHaveLength(0)
+    clickButton('cancel')
+    expect(selected()).toBe('coral-whale')
+    expect(sample.style.getPropertyValue('--lumina-brand')).toBe(original)
+    clickButton('brandMark_lumina')
+    clickButton('save')
+    expect(saves).toEqual([{ ...DEFAULT_CONFIG, brandMark: 'lumina' }])
+  })
+
+  it('keeps keyboard selection and the chosen mark when the sidebar branding is disabled', () => {
+    const saves = render(DEFAULT_CONFIG)
+    const group = container.querySelector('[role="radiogroup"][aria-label="brandMark"]')!
+    const choices = [...group.querySelectorAll<HTMLButtonElement>('button')]
+    expect(choices.map(option => option.tabIndex)).toEqual([-1, 0, -1])
+    act(() => { choices[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
+    expect(document.activeElement).toBe(choices[0])
+    expect(choices[0]?.getAttribute('aria-checked')).toBe('true')
+    act(() => switchFor('effectBrand').click())
+    expect(choices.every(option => option.disabled)).toBe(true)
+    expect(container.querySelector('.lumina-brand-lockup')).toBeNull()
+    expect(container.querySelectorAll('[aria-label="brand"] button:enabled')).toHaveLength(2)
+    clickButton('brandRatel')
+    act(() => switchFor('effectBrand').click())
+    expect(choices[0]?.getAttribute('aria-checked')).toBe('true')
+    act(() => switchFor('effectBrand').click())
+    clickButton('save')
+    expect(saves[0]).toMatchObject({ brand: 'ratel', brandMark: 'blue-whale', effects: { brand: false } })
   })
 
   it('disables the effect switches while the master switch is off', () => {
@@ -210,6 +273,8 @@ describe('settings panel', () => {
       master.click()
     })
     expect(switchFor('effectBrand').disabled).toBe(true)
+    expect(switchFor('effectSessionAwareness').disabled).toBe(true)
+    expect(switchFor('effectSessionActivity').disabled).toBe(true)
     expect(switchFor('teamWorkspace').disabled).toBe(true)
     expect(switchFor('teamMotion').disabled).toBe(true)
     expect(container.querySelectorAll('[data-lumina-team-settings] button:disabled')).toHaveLength(3)

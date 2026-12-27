@@ -66,41 +66,235 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren() })
 
 describe('team activation', () => {
-  it('tracks the first local delegation before the shortcut is mounted, even with collaboration off', () => {
-    const { host, side, controller, tab } = setup()
+  function mountTeam(mode: TeamAutoOpen) {
+    const { host, side, controller, tab, mounted, store } = setup(mode)
     const { TeamEntry, TeamBody } = teamSlots(controller)
     const container = document.createElement('div')
     document.body.append(container)
     const root = createRoot(container)
-    const render = (hasLocal: boolean, shared: boolean) => {
-      const catalog = [{ id: 'ext', mode: 'external' } as const, ...(hasLocal ? [child] : [])]
-      const projections = { agentTeam: { enabled: shared, tasks: [] }, subagentCatalog: catalog }
+    const entry = () => container.querySelector<HTMLButtonElement>('[data-lumina-team-entry]')
+    const render = ({ local = false, running = false, live, enabled = true, visible = false, failure, phase = 'ready' }: {
+      local?: boolean; enabled?: boolean; visible?: boolean; failure?: string; phase?: string
+      running?: boolean; live?: boolean
+    } = {}) => {
+      const catalog = [{ id: 'ext', mode: 'external' } as const, ...(local ? [child] : [])]
+      const projections = { agentTeam: { enabled, tasks: [], failure }, subagentCatalog: catalog }
+      const snapshot = host.sessions.list.getSnapshot()
+      const list: SessionList = {
+        phase,
+        byId: { ...snapshot.byId, ext: { parentId: 'r', running: true }, api: { parentId: 'r', running } },
+        projectionsBySession: { ...snapshot.projectionsBySession, r: { state: 'ready', values: projections } },
+      }
+      const statuses = new Map(live === undefined ? [] : [[child.id, { running: live }]] as const)
       const scope: ComponentProps<typeof TeamBody> = {
         sessionId: 'r',
         useSession: select => select({ openState: 'open', subagent: undefined, removed: false }),
-        useSessions: select => select(host.sessions.list.getSnapshot()),
+        useSessions: select => select(list),
+        useSessionStatus: select => select(statuses),
         useProjection: <K extends keyof typeof projections>(key: K): (typeof projections)[K] => projections[key],
-        useTabInfo: () => ({ tab }),
+        useTabInfo: () => ({ tab: { ...tab, visible } }),
       }
       act(() => root.render(createElement('div', null, createElement(TeamEntry, scope), createElement(TeamBody, scope))))
     }
+    const dispose = () => { act(() => root.unmount()); controller.dispose() }
+    return { entry, render, dispose, container, host, side, mounted, store }
+  }
+
+  it('tracks the first local delegation before the shortcut is mounted, even with collaboration off', () => {
+    const { render, entry, container, side, dispose } = mountTeam('smart')
     try {
-      render(false, false)
-      expect(container.querySelector('[data-lumina-team-entry]')).toBeNull()
+      render({ enabled: false, visible: true })
+      expect(entry()).toBeNull()
       expect(container.querySelector('[data-lumina-team-empty]')).not.toBeNull()
+      expect(container.querySelector('[data-lumina-team-empty] [data-lt-signature]')?.textContent).toBe('Lumina')
       expect(side.openTab).not.toHaveBeenCalled()
-      render(true, false)
+      render({ local: true, enabled: false, visible: true })
       expect(side.openTab).toHaveBeenCalledExactlyOnceWith(KIND)
-      expect(container.querySelector('[data-lumina-team-entry]')).not.toBeNull()
+      expect(entry()).not.toBeNull()
       expect(container.querySelector('[data-lumina-team-empty]')).toBeNull()
+      expect(container.querySelectorAll('[data-lt-signature]')).toHaveLength(1)
       expect(container.querySelector('.lt-profile')).not.toBeNull()
       expect(container.querySelector('.lt-tasks')).toBeNull()
-      render(true, true)
+      render({ local: true, visible: true })
       expect(container.querySelector('.lt-tasks')).not.toBeNull()
       expect(side.openTab).toHaveBeenCalledOnce()
+      render({ local: true })
+      expect(entry()?.dataset.guide).not.toBe('true')
     } finally {
-      act(() => root.unmount())
-      controller.dispose()
+      dispose()
+    }
+  })
+
+  it('guides an enabled team without members until the panel actually becomes visible', () => {
+    const { render, entry, side, mounted, host, dispose } = mountTeam('manual')
+    try {
+      render({ enabled: false })
+      render()
+      expect(entry()?.dataset.guide).toBe('true')
+      expect(entry()?.dataset.running).toBeUndefined()
+      expect(entry()?.title).toContain('团队协作已启用')
+      expect(entry()?.getAttribute('aria-label')).toContain('团队协作已启用')
+      expect(side.openTab).not.toHaveBeenCalled()
+      act(() => entry()!.click())
+      expect(side.openTab).toHaveBeenCalledExactlyOnceWith(KIND)
+      expect(entry()?.dataset.guide).toBe('true')
+      render({ visible: true })
+      expect(entry()?.dataset.guide).not.toBe('true')
+      render()
+      expect(entry()?.dataset.guide).not.toBe('true')
+      act(() => mounted.set('other'))
+      expect(entry()).toBeNull()
+      act(() => mounted.set('r'))
+      act(() => host.connection.state.set('disconnected'))
+      act(() => host.connection.state.set('connected'))
+      expect(entry()).not.toBeNull()
+      expect(entry()?.dataset.guide).not.toBe('true')
+      render({ enabled: false })
+      render()
+      expect(entry()?.dataset.guide).toBe('true')
+      expect(side.openTab).toHaveBeenCalledOnce()
+    } finally {
+      dispose()
+    }
+  })
+
+  it.each([false, true])('keeps the running indicator after viewing and collapsing the board (shared: %s)', enabled => {
+    const { render, entry, host, side, dispose } = mountTeam('manual')
+    try {
+      const work = { local: true, enabled, running: true }
+      render(work)
+      expect(entry()?.dataset.running).toBe('true')
+      expect(entry()?.dataset.guide).toBe('true')
+      expect(entry()?.title).toContain('1 个子智能体运行中')
+      expect(side.openTab).not.toHaveBeenCalled()
+      render({ ...work, visible: true })
+      expect(entry()?.dataset.guide).toBeUndefined()
+      expect(entry()?.dataset.running).toBe('true')
+      render(work)
+      expect(entry()?.dataset.guide).toBeUndefined()
+      expect(entry()?.dataset.running).toBe('true')
+      act(() => host.connection.state.set('disconnected'))
+      expect(entry()?.dataset.running).toBeUndefined()
+      act(() => host.connection.state.set('connected'))
+      expect(entry()?.dataset.guide).toBeUndefined()
+      expect(entry()?.dataset.running).toBe('true')
+      render({ ...work, running: false })
+      expect(entry()).not.toBeNull()
+      expect(entry()?.dataset.running).toBeUndefined()
+      expect(entry()?.dataset.guide).toBeUndefined()
+      if (!enabled) {
+        render(work)
+        expect(entry()?.dataset.guide).toBe('true')
+        expect(entry()?.dataset.running).toBe('true')
+      }
+    } finally {
+      dispose()
+    }
+  })
+
+  it('keeps one running wave across panel and count changes, separate from the invitation', () => {
+    const { render, entry, host, store, dispose } = mountTeam('manual')
+    const wave = () => entry()?.querySelector('[data-lt-wave]')
+    try {
+      render()
+      expect(entry()?.querySelector('span')).not.toBeNull()
+      expect(wave()).toBeNull()
+      const work = { local: true, running: true }
+      render(work)
+      const first = wave()
+      expect(first?.getAttribute('aria-hidden')).toBe('true')
+      expect(entry()?.querySelector('span')).toBeNull()
+      render({ ...work, visible: true })
+      expect(wave()).toBe(first)
+      const list = host.sessions.list.getSnapshot()
+      host.sessions.list.set({ ...list, byId: { ...list.byId, [nested.id]: { parentId: child.id, running: true } } })
+      render(work)
+      expect(entry()?.title).toContain('2 个子智能体运行中')
+      expect(wave()).toBe(first)
+      act(() => store.commit({ ...store.getSnapshot(), teamMotion: false }))
+      expect(wave()).toBeNull()
+      expect(entry()?.dataset.running).toBe('true')
+      expect(entry()?.dataset.motion).toBeUndefined()
+      act(() => store.commit({ ...store.getSnapshot(), teamMotion: true }))
+      expect(wave()).not.toBeNull()
+      host.sessions.list.set(list)
+      render({ local: true, running: false })
+      expect(wave()).toBeNull()
+      expect(entry()?.dataset.running).toBeUndefined()
+    } finally {
+      dispose()
+    }
+  })
+
+  it('uses live local activity over stale summaries, excluding the lead and external agents', () => {
+    const { render, entry, host, dispose } = mountTeam('manual')
+    try {
+      const local = { local: true, enabled: false }
+      render({ enabled: false })
+      expect(entry()).toBeNull()
+      render(local)
+      expect(entry()).not.toBeNull()
+      expect(entry()?.dataset.running).toBeUndefined()
+      expect(entry()?.dataset.guide).toBeUndefined()
+      render({ ...local, running: true, phase: 'loading' })
+      expect(entry()?.dataset.running).toBeUndefined()
+      render({ ...local, live: true })
+      expect(entry()?.dataset.running).toBe('true')
+      expect(entry()?.dataset.guide).toBe('true')
+      render({ ...local, running: true, live: false })
+      expect(entry()?.dataset.running).toBeUndefined()
+      expect(entry()?.dataset.guide).toBeUndefined()
+      const list = host.sessions.list.getSnapshot()
+      host.sessions.list.set({ ...list, byId: { ...list.byId, [nested.id]: { parentId: child.id, running: true } } })
+      render(local)
+      expect(entry()?.dataset.running).toBe('true')
+      expect(entry()?.title).toContain('1 个子智能体运行中')
+      render({ ...local, live: true })
+      expect(entry()?.getAttribute('aria-label')).toContain('2 个子智能体运行中')
+    } finally {
+      dispose()
+    }
+  })
+
+  it('requires confirmed activity or collaboration and retains the static guide with team motion off', () => {
+    const { render, entry, host, store, side, dispose } = mountTeam('manual')
+    try {
+      store.commit({ ...store.getSnapshot(), teamMotion: false })
+      render({ local: true, enabled: false })
+      expect(entry()).not.toBeNull()
+      expect(entry()?.dataset.guide).not.toBe('true')
+      render({ phase: 'loading' })
+      expect(entry()?.dataset.guide).not.toBe('true')
+      render({ failure: 'unavailable' })
+      expect(entry()?.dataset.guide).not.toBe('true')
+      render()
+      expect(entry()?.dataset.guide).toBe('true')
+      expect(entry()?.querySelector('span')).toBeNull()
+      act(() => host.connection.state.set('disconnected'))
+      expect(entry()?.dataset.guide).not.toBe('true')
+      act(() => host.connection.state.set('connected'))
+      expect(entry()?.dataset.guide).toBe('true')
+      render({ local: true, running: true })
+      expect(entry()?.dataset.running).toBe('true')
+      expect(side.openTab).not.toHaveBeenCalled()
+    } finally {
+      dispose()
+    }
+  })
+
+  it('keeps the hint on failure and clears it when the native guide opens the board', () => {
+    const { render, entry, side, dispose } = mountTeam('manual')
+    try {
+      render()
+      side.openTab.mockImplementationOnce(() => { throw new Error('busy') })
+      act(() => entry()!.click())
+      expect(entry()?.dataset.guide).toBe('true')
+      expect(entry()?.title).toContain('重试')
+      render({ visible: true })
+      expect(entry()?.dataset.guide).toBeUndefined()
+      expect(entry()?.title).toContain('团队协作已启用')
+    } finally {
+      dispose()
     }
   })
 

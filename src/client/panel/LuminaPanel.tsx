@@ -17,7 +17,8 @@ import { TeamSettings } from './TeamSettings.tsx'
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BrandMark } from '../brand/artwork.tsx'
+import { BrandSettings } from './BrandSettings.tsx'
+import { Segmented } from './Segmented.tsx'
 import { PRESET_VARIABLES } from '../effects/brand.ts'
 import type { CSSProperties } from 'react'
 import type { LuminaConfig, TransferMode } from '../core/config.ts'
@@ -41,7 +42,6 @@ const EFFECT_ROWS = [
   { id: 'sessionSelection', label: 'effectSessionSelection', hint: 'effectSessionSelectionHint' },
   { id: 'panelMotion', label: 'effectPanelMotion', hint: 'effectPanelMotionHint' },
   { id: 'groupMotion', label: 'effectGroupMotion', hint: 'effectGroupMotionHint' },
-  { id: 'brand', label: 'effectBrand', hint: 'effectBrandHint' },
   { id: 'composerGlow', label: 'effectComposerGlow', hint: 'effectComposerGlowHint' },
   { id: 'caret', label: 'effectCaret', hint: 'effectCaretHint' },
   { id: 'typeWave', label: 'effectTypeWave', hint: 'effectTypeWaveHint' },
@@ -49,6 +49,7 @@ const EFFECT_ROWS = [
   { id: 'composerRibbon', label: 'effectComposerRibbon', hint: 'effectComposerRibbonHint' },
   { id: 'toolMotion', label: 'effectToolMotion', hint: 'effectToolMotionHint' },
   { id: 'hero', label: 'effectHero', hint: 'effectHeroHint' },
+  { id: 'sessionAwareness', label: 'effectSessionAwareness', hint: 'effectSessionAwarenessHint' },
   { id: 'sessionActivity', label: 'effectSessionActivity', hint: 'effectSessionActivityHint' },
 ] as const
 
@@ -60,7 +61,7 @@ const EFFECT_ROWS = [
  * a predictable location. The subtitle names the surface for first-time use.
  */
 const GROUPS = [
-  { title: 'groupSidebar', subtitle: 'groupSidebarHint', ids: ['brand', 'sessionActivity', 'sessionSelection', 'groupMotion'] },
+  { title: 'groupSidebar', subtitle: 'groupSidebarHint', ids: ['sessionAwareness', 'sessionActivity', 'sessionSelection', 'groupMotion'] },
   { title: 'groupInputSend', subtitle: 'groupInputSendHint', ids: ['composerGlow', 'caret', 'typeWave', 'press'] },
   { title: 'groupSessionPage', subtitle: 'groupSessionPageHint', ids: ['hero', 'composerRibbon', 'toolMotion'] },
   { title: 'groupOverlays', subtitle: 'groupOverlaysHint', ids: ['panelMotion', 'dialogMotion', 'menuMotion'] },
@@ -76,7 +77,7 @@ const GROUPS = [
 function sameConfig(left: LuminaConfig, right: LuminaConfig): boolean {
   if (left.master !== right.master) return false
   if (left.teamWorkspace !== right.teamWorkspace || left.teamAutoOpen !== right.teamAutoOpen || left.teamMotion !== right.teamMotion) return false
-  if (left.brand !== right.brand) return false
+  if (left.brand !== right.brand || left.brandMark !== right.brandMark || left.effects.brand !== right.effects.brand) return false
   if (left.intensity !== right.intensity) return false
   if (left.performance.profile !== right.performance.profile) return false
   if (left.effects.sendTransition !== right.effects.sendTransition) return false
@@ -99,7 +100,7 @@ export function LuminaPanel(props: LuminaPanelProps) {
   const base = useRef<LuminaConfig>(saved)
   const panelRoot = useRef<HTMLDivElement>(null)
   const feedback = usePanelMotion(panelRoot, draft.master)
-  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.intensity}|${draft.performance.profile}|${draft.teamAutoOpen}|${draft.effects.sendTransition}`)
+  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.brandMark}|${draft.intensity}|${draft.performance.profile}|${draft.teamAutoOpen}|${draft.effects.sendTransition}`)
 
   // A commit made elsewhere replaces the committed snapshot under us. Keep the
   // base in step so the conflict flag means "the stored value moved", not
@@ -154,7 +155,7 @@ export function LuminaPanel(props: LuminaPanelProps) {
   return (
     <div className="lumina-panel" ref={panelRoot} onClickCapture={feedback.onClickCapture}
       data-settings-motion={draft.master ? 'on' : 'off'}
-      style={{ '--lumina-settings-accent': PRESET_VARIABLES[draft.brand]?.['--lumina-brand'] } as CSSProperties}>
+      style={{ '--lumina-settings-accent': PRESET_VARIABLES[draft.brand]['--lumina-brand'] } as CSSProperties}>
       <header className="lumina-panel-header">
         <div className="lumina-header-copy">
           <h2 className="lumina-panel-title">{t('heading')}</h2>
@@ -165,55 +166,19 @@ export function LuminaPanel(props: LuminaPanelProps) {
           onChange={(event) => edit({ master: event.target.checked })} />
       </header>
 
+      <BrandSettings draft={draft} edit={edit} t={t} />
+
       <section className="lumina-section lumina-section-general">
-        <h3 className="lumina-section-title lumina-general-title">
-          {t('general')}
-          <span className="lumina-general-hint">{t('generalHint')}</span>
-        </h3>
-        <div className="lumina-field">
-          <span className="lumina-field-head">
-            <span className="lumina-row-title">{t('brand')}</span>
-            <span className="lumina-row-hint">{t('brandHint')}</span>
-          </span>
-          <div className="lumina-segmented" role="radiogroup" aria-label={t('brand')}>
-            {(['ratel', 'deepseek'] as const).map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                role="radio"
-                aria-checked={draft.brand === preset}
-                className="lumina-segment"
-                data-active={draft.brand === preset ? 'true' : undefined}
-                disabled={!draft.master}
-                onClick={() => edit({ brand: preset })}
-              >
-                <span style={{ ...PRESET_VARIABLES[preset], display: 'inline-flex', verticalAlign: 'middle', marginRight: 8 } as CSSProperties}><BrandMark size={30} periodic={false} /></span>
-                {preset === 'ratel' ? t('brandRatel') : t('brandDeepseek')}
-              </button>
-            ))}
-          </div>
-        </div>
+        <h3 className="lumina-section-title">{t('general')}</h3>
         <div className="lumina-field">
           <span className="lumina-field-head">
             <span className="lumina-row-title">{t('intensity')}</span>
             <span className="lumina-row-hint">{t('intensityHint')}</span>
           </span>
-          <div className="lumina-segmented" role="radiogroup" aria-label={t('intensity')}>
-            {(['subtle', 'normal', 'vivid'] as const).map((tier) => (
-              <button
-                key={tier}
-                type="button"
-                role="radio"
-                aria-checked={draft.intensity === tier}
-                className="lumina-segment"
-                data-active={draft.intensity === tier ? 'true' : undefined}
-                disabled={!draft.master}
-                onClick={() => edit({ intensity: tier })}
-              >
-                {t(`intensity${tier.charAt(0).toUpperCase()}${tier.slice(1)}`)}
-              </button>
-            ))}
-          </div>
+          <Segmented label={t('intensity')} choices={['subtle', 'normal', 'vivid'] as const}
+            value={draft.intensity} disabled={!draft.master} onChange={intensity => edit({ intensity })}>
+            {tier => t(`intensity${tier.charAt(0).toUpperCase()}${tier.slice(1)}`)}
+          </Segmented>
         </div>
         <PerformanceSettings value={draft.performance.profile} disabled={!draft.master} t={t} bare
           onChange={profile => edit({ performance: { profile } })} />
@@ -252,22 +217,10 @@ export function LuminaPanel(props: LuminaPanelProps) {
                 <span className="lumina-row-title">{t('effectSendTransfer')}</span>
                 <span className="lumina-row-hint">{t('effectSendTransferHint')}</span>
               </span>
-              <div className="lumina-segmented" role="radiogroup" aria-label={t('effectSendTransfer')}>
-                {TRANSFER_MODES.map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={draft.effects.sendTransition === mode}
-                    className="lumina-segment"
-                    data-active={draft.effects.sendTransition === mode ? 'true' : undefined}
-                    disabled={!draft.master}
-                    onClick={() => editTransfer(mode)}
-                  >
-                    {t(`transferMode${mode.charAt(0).toUpperCase()}${mode.slice(1)}`)}
-                  </button>
-                ))}
-              </div>
+              <Segmented label={t('effectSendTransfer')} choices={TRANSFER_MODES}
+                value={draft.effects.sendTransition} disabled={!draft.master} onChange={editTransfer}>
+                {mode => t(`transferMode${mode.charAt(0).toUpperCase()}${mode.slice(1)}`)}
+              </Segmented>
             </div>
           ) : null}
         </section>

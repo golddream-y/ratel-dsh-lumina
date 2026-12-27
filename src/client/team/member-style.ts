@@ -1,8 +1,8 @@
-const graph = '[data-lumina-team] [data-lm-members]'
+const team = '[data-lumina-team]'
+const graph = `${team} [data-lm-members]`
 
 export const memberStyle = `
-${graph} {
-  --lm-unit: clamp(.84px, .19cqw, 1.08px);
+${team} {
   --lm-accent: var(--dsw-alias-state-business-primary, var(--lumina-brand));
   --lm-white: var(--lumina-hi, var(--dsw-static-neutral-bluish-00));
   --lm-logo: var(--lumina-brand, var(--lm-accent));
@@ -14,7 +14,14 @@ ${graph} {
   --lm-ice: var(--dsw-static-blue-300, var(--lm-soft));
   --lm-iris: var(--dsw-static-violet-400, var(--lm-accent));
   --lm-ocean: var(--dsw-static-blue-600, var(--lm-accent));
+  --lm-leaf: var(--dsw-static-green-500, var(--lm-accent));
+  --lm-purple: var(--dsw-static-violet-600, var(--lm-iris));
+  --lm-coral: var(--dsw-static-red-400, var(--lm-logo));
   --lm-warm: color-mix(in srgb, var(--lm-logo) 52%, var(--dsw-static-amber-100, var(--lm-white)));
+}
+${graph} {
+  --lm-unit: clamp(.84px, .19cqw, 1.08px);
+  --lm-hub: clamp(47px, 13cqw, 70px);
   min-width: 0;
   padding-block: 8px;
 }
@@ -31,8 +38,7 @@ ${graph} [data-lm-wires] {
 ${graph} [data-lm-wires] path { vector-effect: non-scaling-stroke; stroke-linecap: round; }
 ${graph} [data-lm-wires] mask { mask-type: alpha; }
 ${graph} [data-lm-node] {
-  --lm-tone: var(--lm-accent);
-  --lm-icon: clamp(35px, 8.5cqw, 46px);
+  --lm-icon: calc(var(--lm-hub) * .54);
   display: flex;
   position: absolute;
   align-items: center;
@@ -51,19 +57,24 @@ ${graph} [data-lm-node] {
   font: inherit;
 }
 ${graph} [data-lm-node]:focus-visible { outline: 2px solid var(--lm-accent); outline-offset: 2px; }
-${graph} [data-lm-tone="1"], ${graph} [data-lm-tone="4"] { --lm-tone: color-mix(in srgb, var(--lm-iris) 44%, var(--lm-accent)); }
-${graph} [data-lm-tone="2"] { --lm-tone: color-mix(in srgb, var(--lm-accent) 78%, var(--dsw-static-green-400, var(--lm-ice))); }
-${graph} [data-lm-tone="3"] { --lm-tone: color-mix(in srgb, var(--lm-iris) 36%, var(--lm-ocean)); }
-${graph} [data-lm-mark] {
+${team} [data-lm-tone=sapphire] { --lm-tone: color-mix(in oklab, var(--lm-ocean) 80%, var(--lm-iris)); }
+${team} [data-lm-tone=jade] { --lm-tone: color-mix(in oklch, var(--lm-leaf) 89%, var(--lm-ocean)); }
+${team} [data-lm-tone=iris] { --lm-tone: color-mix(in oklab, var(--lm-purple) 74%, var(--lm-iris)); }
+${team} [data-lm-tone=apricot] { --lm-tone: color-mix(in oklab, var(--dsw-static-amber-500, var(--lm-warm)) 60%, var(--lm-coral)); }
+${team} [data-lm-tone=lagoon] { --lm-tone: color-mix(in oklch, var(--lm-ocean) 66%, var(--lm-leaf)); }
+${team} [data-lm-tone=rose] { --lm-tone: color-mix(in oklch, var(--lm-coral) 72%, var(--lm-purple)); }
+${team} [data-lm-tone=aqua] { --lm-tone: color-mix(in oklch, var(--lm-leaf) 55%, var(--lm-ocean)); }
+${team} [data-lm-tone=orchid] { --lm-tone: color-mix(in oklch, var(--lm-purple) 62%, var(--lm-coral)); }
+${team} [data-lm-mark] {
   display: grid; place-items: center; position: relative; isolation: isolate;
-  box-sizing: border-box; flex: none; width: var(--lm-icon); height: var(--lm-icon);
-  color: color-mix(in srgb, var(--lm-tone) 60%, var(--lm-ink));
-  border: 1px solid color-mix(in srgb, var(--lm-tone) 20%, var(--lm-paper));
+  box-sizing: border-box; flex: none; width: var(--lm-icon); height: var(--lm-icon); pointer-events: none;
+  color: color-mix(in oklab, var(--lm-tone) 48%, var(--dsw-alias-label-secondary, var(--lm-ink)));
+  border: 1px solid color-mix(in srgb, var(--lm-tone) 22%, var(--lm-paper));
   border-radius: 32%;
-  background: linear-gradient(155deg, var(--lm-paper) 14%, color-mix(in srgb, var(--lm-tone) 10%, var(--lm-paper)));
-  box-shadow: inset 0 -2px 2px var(--lm-paper), 0 3px 9px color-mix(in srgb, var(--lm-tone) 10%, transparent);
+  background: linear-gradient(155deg, var(--lm-paper) 6%, color-mix(in srgb, var(--lm-tone) 8%, var(--lm-paper)));
+  box-shadow: inset 0 -2px 2px var(--lm-paper), 0 2px 6px color-mix(in srgb, var(--lm-tone) 6%, transparent);
 }
-${graph} [data-lm-wave], ${graph} [data-lm-mark]::before, ${graph} [data-lm-mark]::after {
+${graph} [data-lm-wave], ${team} [data-lm-mark]::before, ${graph} [data-lm-mark]::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   opacity: 0; z-index: -1;
 }
@@ -71,18 +82,28 @@ ${graph} [data-lm-wave] {
   border: 1px solid var(--lm-tone);
   box-shadow: 0 0 9px color-mix(in srgb, var(--lm-tone) 38%, transparent);
 }
-${graph} [data-lm-mark]::before {
-  background: radial-gradient(ellipse 90% 72% at 33% 0%, color-mix(in srgb, var(--lm-white) 38%, transparent), transparent),
-    linear-gradient(150deg, var(--lm-tone), color-mix(in srgb, var(--lm-tone) 60%, var(--lm-ocean)) 66%, var(--lm-tone));
-  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--lm-white) 54%, transparent), 0 4px 12px color-mix(in srgb, var(--lm-tone) 24%, transparent);
+${team} [data-lm-mark]::before {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--lm-tone) 8%, var(--lm-paper)),
+    color-mix(in srgb, var(--lm-tone) 30%, var(--lm-paper)) 82%,
+    color-mix(in srgb, var(--lm-tone) 17%, var(--lm-paper)));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--lm-white) 24%, transparent), 0 2px 7px color-mix(in srgb, var(--lm-tone) 11%, transparent);
 }
-${graph} [data-lm-mark] > svg { width: 53%; height: 53%; }
-${graph} [data-lm-status=running] [data-lm-mark] { color: var(--lm-white); }
-${graph} [data-lm-status=running] [data-lm-mark]::before { opacity: 1; }
+${team} [data-lm-mark] > svg { width: 62%; height: 62%; }
+${team} [data-lm-status=running] [data-lm-mark] { color: color-mix(in oklab, var(--lm-tone) 68%, var(--lm-ink)); }
+${team} [data-lm-status=running] [data-lm-mark]::before { opacity: 1; }
+${team} [data-lm-badge] {
+  --lm-icon: 32px;
+  display: inline-flex; flex: none; pointer-events: none;
+}
+${team} [data-lm-badge] [data-lm-mark] { box-shadow: none; }
+${team} [data-lm-badge] [data-lm-mark]::before { box-shadow: inset 0 1px 2px color-mix(in srgb, var(--lm-white) 24%, transparent); }
+${team} [data-lm-badge][data-lm-tone=lead] [data-lm-mark] { border-radius: 50%; corner-shape: round; }
+${team} [data-lm-badge][data-lm-tone=lead] [data-lm-mark]::before { content: none; }
 ${graph} [data-lm-parent] { left: 17.5%; }
 ${graph} [data-lm-alone] [data-lm-parent] { translate: 32.5cqw 0; }
-${graph} [data-lm-root] {
-  --lm-icon: clamp(47px, 13cqw, 70px); --lm-tone: var(--lm-logo);
+${graph} [data-lm-root] { --lm-icon: var(--lm-hub); }
+${team} [data-lm-tone=lead] {
+  --lm-tone: var(--lm-logo);
   --lumina-hi: var(--lm-white); --lumina-brand: var(--lm-logo);
   --lumina-brand-soft: var(--lm-soft); --lumina-brand-deep: var(--lm-deep);
 }
@@ -148,8 +169,8 @@ ${graph}[data-lm-playing] [data-lm-root]:is(:hover,:focus-visible) [data-lm-halo
   ${graph}[data-lm-playing] [data-lm-root] [data-lm-halo],
   ${graph}[data-lm-playing] [data-lm-root]:is(:hover,:focus-visible) [data-lm-halo=rest] { opacity: 0; }
 }
-${graph} [data-lm-root] .lumina-mark { display: flex; width: 64%; height: 64%; }
-${graph} [data-lm-root] .lumina-whale-body { width: 100%; height: 100%; }
+${team} [data-lm-tone=lead] .lumina-mark { display: flex; width: 64%; height: 64%; }
+${team} [data-lm-tone=lead] .lumina-whale-body { width: 100%; height: 100%; }
 ${graph} [data-lm-node]:is(:hover,[aria-pressed=true]) [data-lm-mark] {
   scale: 1.06; outline: 1.5px solid var(--lm-tone); outline-offset: 3px;
 }

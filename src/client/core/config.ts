@@ -20,6 +20,10 @@ export const SCHEMA_VERSION = 1
 /** Brand preset identifiers. */
 export type BrandPreset = 'ratel' | 'deepseek'
 
+/** Sidebar marks in settings order, independent of the accent preset. */
+export const BRAND_MARKS = ['blue-whale', 'coral-whale', 'lumina'] as const
+export type BrandMarkPreset = (typeof BRAND_MARKS)[number]
+
 /** Motion intensity tiers; maps to a duration multiplier. */
 export type Intensity = 'subtle' | 'normal' | 'vivid'
 
@@ -54,6 +58,7 @@ export interface EffectFlags {
   readonly sessionSelection: boolean
   readonly groupMotion: boolean
   readonly toolMotion: boolean
+  readonly sessionAwareness: boolean
   readonly sessionActivity: boolean
 }
 
@@ -65,6 +70,7 @@ export interface LuminaConfig {
   readonly teamAutoOpen: TeamAutoOpen
   readonly teamMotion: boolean
   readonly brand: BrandPreset
+  readonly brandMark: BrandMarkPreset
   readonly effects: EffectFlags
   readonly performance: { readonly profile: PerformanceProfile }
   readonly intensity: Intensity
@@ -78,6 +84,7 @@ export const DEFAULT_CONFIG: LuminaConfig = {
   teamAutoOpen: 'smart',
   teamMotion: true,
   brand: 'deepseek',
+  brandMark: 'coral-whale',
   effects: {
     brand: true,
     composerGlow: true,
@@ -87,6 +94,7 @@ export const DEFAULT_CONFIG: LuminaConfig = {
     sendTransition: 'flow',
     typeWave: true,
     hero: true,
+    sessionAwareness: true,
     sessionActivity: true,
     toolMotion: true,
     panelMotion: true,
@@ -145,6 +153,7 @@ function readEffects(value: unknown): EffectFlags {
     sendTransition: readTransferMode(source.sendTransition, source.sendTransfer),
     typeWave: readBoolean(source.typeWave, DEFAULT_CONFIG.effects.typeWave),
     hero: readBoolean(source.hero, DEFAULT_CONFIG.effects.hero),
+    sessionAwareness: readBoolean(source.sessionAwareness, DEFAULT_CONFIG.effects.sessionAwareness),
     sessionActivity: readBoolean(source.sessionActivity, DEFAULT_CONFIG.effects.sessionActivity),
     panelMotion: readBoolean(source.panelMotion, readBoolean(source.sessionActivity, true)),
     dialogMotion: readBoolean(source.dialogMotion, readBoolean(source.panelMotion, readBoolean(source.sessionActivity, true))),
@@ -169,13 +178,18 @@ export function parseConfig(raw: string | null): LuminaConfig {
     return DEFAULT_CONFIG
   }
   if (!isRecord(parsed) || parsed.version !== SCHEMA_VERSION) return DEFAULT_CONFIG
+  const brand = readBrand(parsed.brand)
+  // Until marks were selectable the sidebar whale always matched the accent.
+  const brandMark = BRAND_MARKS.find(mark => mark === parsed.brandMark)
+    ?? (brand === 'ratel' ? 'blue-whale' : 'coral-whale')
   return {
     version: SCHEMA_VERSION,
     master: readBoolean(parsed.master, DEFAULT_CONFIG.master),
     teamWorkspace: readBoolean(parsed.teamWorkspace, DEFAULT_CONFIG.teamWorkspace),
     teamAutoOpen: TEAM_AUTO_OPEN_MODES.find(mode => mode === parsed.teamAutoOpen) ?? DEFAULT_CONFIG.teamAutoOpen,
     teamMotion: readBoolean(parsed.teamMotion, DEFAULT_CONFIG.teamMotion),
-    brand: readBrand(parsed.brand),
+    brand,
+    brandMark,
     effects: readEffects(parsed.effects),
     intensity: readIntensity(parsed.intensity),
     performance: { profile: readPerformanceProfile(isRecord(parsed.performance) ? parsed.performance.profile : undefined) },

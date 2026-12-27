@@ -6,6 +6,7 @@
   <title>团队工作区 · Ratel Lumina 交互原型</title>
   <link rel="icon" type="image/webp" href="../../assets/brand/lumina-icon.webp">
   <link rel="stylesheet" href="team-workspace.css">
+  <link rel="stylesheet" href="session-rows.css">
 </head>
 <body>
 <div id="app">
@@ -19,18 +20,7 @@
       <div><i data-icon="grid"></i>更多</div>
     </div>
     <div class="workspace">工作区 <i class="push" data-icon="search"></i><i data-icon="tune"></i><i data-icon="folderAdd"></i></div>
-    <div class="history">
-      <h4><i data-icon="folder"></i>report-center</h4>
-      <div class="selected thread"><span class="beacon"></span>实现报表导出<i class="push" data-icon="team"></i></div>
-      <div>优化筛选项交互 <time>2 小时</time></div>
-      <div>报表权限校验 <time>昨天</time></div>
-      <h4><i data-icon="folder"></i>design-system</h4>
-      <div>更新表格组件 <time>昨天</time></div>
-      <div>暗色模式适配 <time>2 天</time></div>
-      <h4><i data-icon="folder"></i>ratel-lumina</h4>
-      <div>优化光绸质感 <time>3 天</time></div>
-      <div>检查动效性能 <time>4 天</time></div>
-    </div>
+    <div class="history"></div>
     <button class="config" data-do="settings"><i data-icon="settings"></i>Lumina 设置<span class="push" data-icon="right"></span></button>
   </aside>
   <main class="chat">
@@ -132,6 +122,8 @@ tests/reports/export.spec.ts</pre></details>
   <div class="tip">仅预览当前页面的变化，刷新可重置。原型不会更改客户端设置。</div>
 </dialog>
 <div class="toast" role="status" hidden></div>
+<script src="demo-icons.js"></script>
+<script src="session-rows.js"></script>
 <script src="team-workspace.js"></script>
 </body>
 </html>

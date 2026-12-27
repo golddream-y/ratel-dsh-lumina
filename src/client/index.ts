@@ -40,6 +40,8 @@ import { installHero } from './effects/hero.ts'
 import { installPanels } from './effects/panels.ts'
 import { installSidebarGroups } from './effects/sidebar-groups.ts'
 import { installSessionActivity } from './effects/session.ts'
+import { installSessionAwareness } from './effects/session-status.ts'
+import { createSessionStatusAdapter, type SessionStatusAdapter } from './adapter/session-status.ts'
 import { installTypeWave } from './effects/type-wave.ts'
 import { installStreamingState, type StreamingState } from './adapter/streaming.ts'
 import { durationCss } from './style/tokens.ts'
@@ -73,6 +75,7 @@ export interface LuminaClientContext extends TransferServices, TeamContext {
     register: (namespace: string, dictionaries: Record<string, unknown>) => () => void
     /** Bind a namespace for reading. */
     bind: (namespace: string) => (key: string) => string
+    subscribe?: (listener: () => void) => () => void
   }
   /** Cordis effect registration: ties a disposer to the plugin fiber. */
   effect: (callback: () => unknown, reason?: string) => void
@@ -147,6 +150,7 @@ function installEffects(
   ctx: LuminaClientContext,
   config: LuminaConfig,
   streaming: StreamingState,
+  status: SessionStatusAdapter,
 ): () => void {
   const disposers: Array<() => void> = []
 
@@ -169,7 +173,7 @@ function installEffects(
           : config.effects[id],
       },
       {
-        brand: () => installBrand(ctx),
+        brand: () => installBrand(ctx, config.brandMark),
         composerGlow: () => installComposer(),
         composerRibbon: () => installComposerRibbon(),
         caret: () => installCaret(),
@@ -181,7 +185,8 @@ function installEffects(
         typeWave: () => installTypeWave(document, config.intensity),
         press: () => installPress(streaming, config.intensity, ctx),
         hero: () => installHero(ctx),
-        sessionActivity: () => installSessionActivity(),
+        sessionActivity: () => installSessionActivity(ctx),
+        sessionAwareness: () => installSessionAwareness(status, config.effects.sessionActivity, ctx.locale),
         toolMotion: () => installToolMotion(),
         dialogMotion: () => installSurfaceMotion('dialog', config.intensity),
         menuMotion: () => installSurfaceMotion('menu', config.intensity),
@@ -327,13 +332,15 @@ function applyInner(ctx: LuminaClientContext): void {
   // One streaming observer for the whole plugin; effects read the root
   // attribute instead of observing the same mutation themselves.
   const streaming = installStreamingState()
+  const status = createSessionStatusAdapter(ctx)
 
   let disposeEffects: (() => void) | undefined
   const render = () => {
     disposeEffects?.()
     const config = store.getSnapshot()
+    status.setEnabled(config.master && config.effects.sessionAwareness)
     applyConfigToDocument(config)
-    disposeEffects = installEffects(ctx, config, streaming)
+    disposeEffects = installEffects(ctx, config, streaming, status)
   }
   render()
 
@@ -349,6 +356,7 @@ function applyInner(ctx: LuminaClientContext): void {
     unsubscribe()
     disposeTeam()
     disposeEffects?.()
+    status.dispose()
     streaming.dispose()
     disposeSection()
     disposePanel()
