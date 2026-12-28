@@ -24,6 +24,9 @@ export type BrandPreset = 'ratel' | 'deepseek'
 export const BRAND_MARKS = ['blue-whale', 'coral-whale', 'lumina'] as const
 export type BrandMarkPreset = (typeof BRAND_MARKS)[number]
 
+export const THINKING_MODES = ['host', 'current', 'pearl'] as const
+export type ThinkingMode = (typeof THINKING_MODES)[number]
+
 /** Motion intensity tiers; maps to a duration multiplier. */
 export type Intensity = 'subtle' | 'normal' | 'vivid'
 
@@ -66,6 +69,7 @@ export interface EffectFlags {
 export interface LuminaConfig {
   readonly version: number
   readonly master: boolean
+  readonly thinking: ThinkingMode
   readonly teamWorkspace: boolean
   readonly teamAutoOpen: TeamAutoOpen
   readonly teamMotion: boolean
@@ -80,6 +84,7 @@ export interface LuminaConfig {
 export const DEFAULT_CONFIG: LuminaConfig = {
   version: SCHEMA_VERSION,
   master: true,
+  thinking: 'current',
   teamWorkspace: true,
   teamAutoOpen: 'smart',
   teamMotion: true,
@@ -185,6 +190,7 @@ export function parseConfig(raw: string | null): LuminaConfig {
   return {
     version: SCHEMA_VERSION,
     master: readBoolean(parsed.master, DEFAULT_CONFIG.master),
+    thinking: THINKING_MODES.find(mode => mode === parsed.thinking) ?? DEFAULT_CONFIG.thinking,
     teamWorkspace: readBoolean(parsed.teamWorkspace, DEFAULT_CONFIG.teamWorkspace),
     teamAutoOpen: TEAM_AUTO_OPEN_MODES.find(mode => mode === parsed.teamAutoOpen) ?? DEFAULT_CONFIG.teamAutoOpen,
     teamMotion: readBoolean(parsed.teamMotion, DEFAULT_CONFIG.teamMotion),

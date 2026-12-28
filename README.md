@@ -54,10 +54,12 @@ Focus the composer in a new chat and a glass ribbon unfurls beneath it. Click aw
   </picture>
 </p>
 
+While you wait for a reply, the thinking indicator shows **Flow** by default. Choose **Pearl** or **Use theme** under **Conversation & page → Thinking indicator**. When Claude Style is active, Lumina keeps the theme’s branding and composer styling.
+
 Choose your colors, motion intensity and send transition. Lumina leaves models, requests and message content unchanged. DSH still handles approvals, messages and stopping tasks.
 
 <details>
-<summary>Try all three demos locally</summary>
+<summary>Try the demos locally</summary>
 
 Run these commands from the repository root. The demos use sample data and work without a DSH account.
 

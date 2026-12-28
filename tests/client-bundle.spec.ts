@@ -175,6 +175,48 @@ describe('client bundle', () => {
     expect(document.documentElement.getAttribute('data-lumina')).toBe('on')
   })
 
+  it('hands off owned slots and effects only while Claude Style controls the page', async () => {
+    const { require } = createRequire()
+    const client = loadArtifact().factory(require) as { apply: (ctx: unknown) => void }
+    const slots = new Set<string>()
+    const active = (effect: string) => !!document.querySelector(`style[data-effect="${effect}"]`)
+    const marker = 'data-dsh-claude-style'
+    let cleanup = () => {}
+    client.apply({
+      slots: {
+        register({ name }: { name: string }) {
+          slots.add(name)
+          return () => slots.delete(name)
+        },
+      },
+      effect(callback: () => () => void) { cleanup = callback() },
+    })
+    try {
+      expect(slots.has('sidebar.brand.mark')).toBe(true)
+      document.body.setAttribute(marker, 'test')
+      await Promise.resolve()
+      expect(slots.has('sidebar.brand.mark')).toBe(false)
+      expect(slots.has('settings.section')).toBe(true)
+      expect(active('hero')).toBe(false)
+      expect(active('caret')).toBe(false)
+      expect(active('sendTransfer')).toBe(true)
+      document.body.removeAttribute(marker)
+      await Promise.resolve()
+      expect(slots.has('sidebar.brand.mark')).toBe(true)
+      expect(active('hero')).toBe(true)
+      expect(active('caret')).toBe(true)
+      expect(document.querySelectorAll('style[data-effect="composer-glow"]')).toHaveLength(1)
+    } finally {
+      cleanup()
+      document.body.removeAttribute(marker)
+    }
+    document.body.setAttribute(marker, 'test')
+    await Promise.resolve()
+    document.body.removeAttribute(marker)
+    expect(slots.size).toBe(0)
+    expect(active('base')).toBe(false)
+  })
+
   it('registers the settings page with a localized label', () => {
     const registration = loadArtifact()
     const { require } = createRequire()

@@ -100,3 +100,10 @@ python3 -m http.server 8765 --directory docs/demo
 
 
 首次发送回归：`node tools/verify-first-send.mjs` 检查居中输入框归位、文字同步、重新挂载和取消恢复。可用 `LUMINA_EVIDENCE_DIR` 指向 `.local/diagnostics/`，诊断输出不入库。普通静态发送预览不代表已覆盖首次布局迁移。
+
+## 思考动效与团队协作评审
+
+执行 `node tools/build-team-atlas.mjs --coordination`，打开终端输出的单页。原型使用[现有光环和团队图谱组件](coordination/main.jsx)，不读取个人会话，不提交审批，未注册任何等待行扩展。
+
+- 「思考动效」在 DSH 默认和 Claude Style 两种示意外观中切换心流、凝光。优先看对话中的实际尺寸，放大图用于检查材质。停止按钮仅作用于示例。
+- 「团队协作」在「成员关系」下切换 3、4、5、20、50、150 个子 Agent，也可以用加减按钮逐个调整。总人数含主 Agent。选择「直接委派」或「两级委派」对比主 Agent 直派与子 Agent 再派发。切换人数或委派方式保留当前阶段。在图上选择成员，点「模拟回应」查看解除阻塞与结果回传。播放全程使用固定脚本，回传与权限请求均为示例事件，不代表宿主已经提供这些信号。

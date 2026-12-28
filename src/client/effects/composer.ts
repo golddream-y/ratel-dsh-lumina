@@ -92,6 +92,18 @@ html[data-lumina-motion-paused] :is(${card})::before { animation-play-state: pau
 }
 
 /** Install the edge decoration without changing DOM or input behavior. */
-export function installComposer(): () => void {
+export function installComposer(themed = false): () => void {
+  // Claude Style owns the border, surface, focus ring and ::after. Leave them intact.
+  if (themed) return installStyle('composer-glow', `
+${cssSelector('composerCard')}:focus-within::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 2px 18px color-mix(in srgb, var(--dsw-alias-state-business-primary, var(--lumina-brand)) 16%, transparent);
+}
+`)
+
   return installStyle('composer-glow', composerCss())
 }

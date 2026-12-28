@@ -57,7 +57,8 @@ export function panelCss(): string {
   background: linear-gradient(145deg, var(--lumina-brand-soft), var(--lumina-brand) 55%, var(--lumina-brand-deep));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lumina-brand-deep) 12%, transparent);
 }
-.lumina-brand-settings .lumina-segment {
+.lumina-brand-settings .lumina-segment,
+.lumina-thinking-field .lumina-segment {
   flex: 1 1 0; min-width: min-content;
   display: inline-flex; gap: 7px; align-items: center; justify-content: center;
   min-height: 34px; padding: 6px 8px;

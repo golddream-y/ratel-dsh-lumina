@@ -6,15 +6,15 @@ import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const root = fileURLToPath(new URL('../', import.meta.url))
-const output = join(root, '.local/diagnostics/team-atlas/index.html')
 
-export async function renderAtlas() {
+export async function renderAtlas(preview = 'team-atlas') {
+  const review = preview === 'coordination'
   // Resolve Vitest's build tools through their owners, including in pnpm's isolated layout.
   const vite = createRequire(require.resolve('vitest')).resolve('vite')
   const { build } = createRequire(vite)('esbuild')
   const { outputFiles } = await build({
     absWorkingDir: root,
-    entryPoints: ['docs/demo/team-atlas/main.jsx'],
+    entryPoints: [review ? 'docs/demo/coordination/main.jsx' : 'docs/demo/team-atlas/main.jsx'],
     outfile: 'atlas.js',
     bundle: true,
     write: false,
@@ -35,7 +35,7 @@ export async function renderAtlas() {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Agent 协作图谱 · Ratel Lumina</title>
+  <title>${review ? '思考动效与团队协作' : 'Agent 协作图谱'} · Ratel Lumina</title>
   <link rel="icon" href="data:,">
   <style>${css}</style>
 </head>
@@ -50,8 +50,9 @@ ${js}</script>
 }
 
 if (import.meta.main) {
-  const page = await renderAtlas()
-  await mkdir(dirname(output), { recursive: true })
-  await writeFile(output, page)
-  console.log(output)
+  const preview = process.argv.includes('--coordination') ? 'coordination' : 'team-atlas'
+  const target = join(root, '.local/diagnostics', preview, 'index.html')
+  await mkdir(dirname(target), { recursive: true })
+  await writeFile(target, await renderAtlas(preview))
+  console.log(target)
 }

@@ -88,6 +88,19 @@ describe('settings panel', () => {
     container.remove()
   })
 
+  it('previews both thinking styles and commits only the saved choice', () => {
+    const saves = render(DEFAULT_CONFIG)
+    const group = container.querySelector('[aria-label="thinking"]')!
+    expect(group.querySelectorAll('canvas')).toHaveLength(2)
+    clickButton('thinking_host')
+    clickButton('cancel')
+    expect(group.querySelector('[aria-checked="true"]')?.textContent).toBe('thinking_current')
+    clickButton('thinking_pearl')
+    expect(saves).toHaveLength(0)
+    clickButton('save')
+    expect(saves).toEqual([{ ...DEFAULT_CONFIG, thinking: 'pearl' }])
+  })
+
   it('renders the master switch, every effect row and the five send modes', () => {
     render(DEFAULT_CONFIG)
     // The send transition is a mode selector, not a switch, so it has no checkbox.

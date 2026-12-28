@@ -22,7 +22,8 @@ import { Segmented } from './Segmented.tsx'
 import { PRESET_VARIABLES } from '../effects/brand.ts'
 import type { CSSProperties } from 'react'
 import type { LuminaConfig, TransferMode } from '../core/config.ts'
-import { DEFAULT_CONFIG, TRANSFER_MODES } from '../core/config.ts'
+import { ThinkingMark } from './ThinkingMark.tsx'
+import { DEFAULT_CONFIG, THINKING_MODES, TRANSFER_MODES } from '../core/config.ts'
 import { getTransferStatus, subscribeTransferStatus } from '../core/transfer-status.ts'
 
 /** The props the shell binds for a settings section entry. */
@@ -75,7 +76,7 @@ const GROUPS = [
  * @returns whether they carry the same settings.
  */
 function sameConfig(left: LuminaConfig, right: LuminaConfig): boolean {
-  if (left.master !== right.master) return false
+  if (left.master !== right.master || left.thinking !== right.thinking) return false
   if (left.teamWorkspace !== right.teamWorkspace || left.teamAutoOpen !== right.teamAutoOpen || left.teamMotion !== right.teamMotion) return false
   if (left.brand !== right.brand || left.brandMark !== right.brandMark || left.effects.brand !== right.effects.brand) return false
   if (left.intensity !== right.intensity) return false
@@ -100,7 +101,7 @@ export function LuminaPanel(props: LuminaPanelProps) {
   const base = useRef<LuminaConfig>(saved)
   const panelRoot = useRef<HTMLDivElement>(null)
   const feedback = usePanelMotion(panelRoot, draft.master)
-  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.brandMark}|${draft.intensity}|${draft.performance.profile}|${draft.teamAutoOpen}|${draft.effects.sendTransition}`)
+  useSegmentIndicators(panelRoot, `${draft.brand}|${draft.brandMark}|${draft.intensity}|${draft.performance.profile}|${draft.teamAutoOpen}|${draft.thinking}|${draft.effects.sendTransition}`)
 
   // A commit made elsewhere replaces the committed snapshot under us. Keep the
   // base in step so the conflict flag means "the stored value moved", not
@@ -211,6 +212,21 @@ export function LuminaPanel(props: LuminaPanelProps) {
               </label>
             )
           })}
+          {group.title === 'groupSessionPage' && (
+            <div className="lumina-field lumina-thinking-field">
+              <span className="lumina-field-head">
+                <span className="lumina-row-title">{t('thinking')}</span>
+                <span className="lumina-row-hint">{t('thinkingHint')}</span>
+              </span>
+              <Segmented label={t('thinking')} choices={THINKING_MODES} value={draft.thinking}
+                disabled={!draft.master} onChange={thinking => edit({ thinking })}>
+                {mode => <>
+                  {mode !== 'host' && <ThinkingMark mode={mode} />}
+                  {t(`thinking_${mode}`)}
+                </>}
+              </Segmented>
+            </div>
+          )}
           {group.title === 'groupInputSend' ? (
             <div className="lumina-field">
               <span className="lumina-field-head">

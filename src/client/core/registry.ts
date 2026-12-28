@@ -10,7 +10,7 @@
  */
 
 /** The effect ids Lumina ships. */
-export type EffectId = 'brand' | 'composerRibbon' | 'composerGlow' | 'caret' | 'press' | 'typeWave' | 'hero' | 'sessionActivity' | 'sessionAwareness' | 'sendTransition' | 'panelMotion' | 'groupMotion' | 'dialogMotion' | 'menuMotion' | 'sessionSelection' | 'toolMotion'
+export type EffectId = 'thinking' | 'brand' | 'composerRibbon' | 'composerGlow' | 'caret' | 'press' | 'typeWave' | 'hero' | 'sessionActivity' | 'sessionAwareness' | 'sendTransition' | 'panelMotion' | 'groupMotion' | 'dialogMotion' | 'menuMotion' | 'sessionSelection' | 'toolMotion'
 
 /** What an effect returns when it installs successfully. */
 export type EffectHandle = (() => void) | void

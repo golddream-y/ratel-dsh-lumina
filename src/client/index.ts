@@ -1,3 +1,5 @@
+import { installThinking } from './effects/thinking.ts'
+import { createAppearanceStore } from './adapter/claude-style.ts'
 import { installToolMotion } from './effects/tool-motion.ts'
 import { installSurfaceMotion } from './effects/surface-motion.ts'
 import { installSessionSelection } from './effects/session-selection.ts'
@@ -148,12 +150,13 @@ function baseCss(config: LuminaConfig): string {
  */
 function installEffects(
   ctx: LuminaClientContext,
-  config: LuminaConfig,
+  appearance: ReturnType<typeof createAppearanceStore>,
   streaming: StreamingState,
   status: SessionStatusAdapter,
 ): () => void {
   const disposers: Array<() => void> = []
 
+  const config = appearance.getSnapshot()
   setRenderBudget(config.performance.profile)
   disposers.push(disposeFrameScheduler)
   if (config.master) installFrameScheduler()
@@ -168,13 +171,14 @@ function installEffects(
     runEffects(
       {
         master: config.master,
-        enabled: (id: EffectId) => id === 'sendTransition'
+        enabled: (id: EffectId) => id === 'thinking' ? config.thinking !== 'host' : id === 'sendTransition'
           ? config.effects.sendTransition !== 'off'
           : config.effects[id],
       },
       {
+        thinking: () => installThinking(config.thinking, appearance.themed),
         brand: () => installBrand(ctx, config.brandMark),
-        composerGlow: () => installComposer(),
+        composerGlow: () => installComposer(appearance.themed),
         composerRibbon: () => installComposerRibbon(),
         caret: () => installCaret(),
         sendTransition: () => {
@@ -185,7 +189,7 @@ function installEffects(
         typeWave: () => installTypeWave(document, config.intensity),
         press: () => installPress(streaming, config.intensity, ctx),
         hero: () => installHero(ctx),
-        sessionActivity: () => installSessionActivity(ctx),
+        sessionActivity: () => appearance.titleShimmer ? undefined : installSessionActivity(ctx),
         sessionAwareness: () => installSessionAwareness(status, config.effects.sessionActivity, ctx.locale),
         toolMotion: () => installToolMotion(),
         dialogMotion: () => installSurfaceMotion('dialog', config.intensity),
@@ -334,26 +338,28 @@ function applyInner(ctx: LuminaClientContext): void {
   const streaming = installStreamingState()
   const status = createSessionStatusAdapter(ctx)
 
+  const appearance = createAppearanceStore(store)
   let disposeEffects: (() => void) | undefined
   const render = () => {
     disposeEffects?.()
-    const config = store.getSnapshot()
+    const config = appearance.getSnapshot()
     status.setEnabled(config.master && config.effects.sessionAwareness)
     applyConfigToDocument(config)
-    disposeEffects = installEffects(ctx, config, streaming, status)
+    disposeEffects = installEffects(ctx, appearance, streaming, status)
   }
   render()
 
   // A settings change re-applies the effects: the master switch, the brand
   // preset, and the per-effect switches all change what is installed.
-  const unsubscribe = store.subscribe(render)
-  const disposeTeam = installTeam(ctx, store)
+  const unsubscribe = appearance.subscribe(render)
+  const disposeTeam = installTeam(ctx, appearance)
 
   // `ctx.effect` runs this callback immediately and collects the disposer it
   // returns. Returning the teardown is mandatory: passing it as the callback
   // itself tears the plugin down during apply.
   ctx.effect(() => () => {
     unsubscribe()
+    appearance.dispose()
     disposeTeam()
     disposeEffects?.()
     status.dispose()
