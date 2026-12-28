@@ -3,105 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ratel Lumina · Motion Lab</title>
-<link rel="icon" type="image/webp" href="../../assets/brand/lumina-icon.webp">
+<title>原型目录 · Ratel Lumina</title>
+<link rel="icon" type="image/webp" href="/assets/brand/lumina-icon.webp">
 <style>
-  :root { color-scheme: light; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background: radial-gradient(1200px 700px at 50% -10%, #fff 0%, #eef3fb 58%, #e4ebf7 100%);
-    color: #182230;
-    font: 15px/1.65 ui-sans-serif, -apple-system, "SF Pro Text", "PingFang SC", sans-serif;
-  }
-  main { width: min(980px, calc(100vw - 48px)); margin: 0 auto; padding: 64px 0 80px; }
-  .eyebrow { color: #4176e6; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
-  h1 { margin: 8px 0 10px; font-size: clamp(34px, 5vw, 54px); line-height: 1.02; letter-spacing: -.04em; }
-  .lead { max-width: 640px; margin: 0; color: #5b6676; font-size: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 38px; }
-  .card {
-    display: block;
-    padding: 22px;
-    border: 1px solid #dfe6f2;
-    border-radius: 20px;
-    background: rgba(255,255,255,.78);
-    box-shadow: 0 18px 50px rgba(31,57,104,.08);
-    color: inherit;
-    text-decoration: none;
-    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-  }
-  .card:hover { transform: translateY(-3px); border-color: #b9c9e6; box-shadow: 0 24px 60px rgba(31,57,104,.12); }
-  .card h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
-  .card p { margin: 0; color: #5b6676; font-size: 14px; }
-  .tag { display: inline-block; margin-top: 14px; padding: 4px 9px; border-radius: 999px; background: #eaf0ff; color: #315fc4; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
-  .card.disabled { cursor: default; opacity: .72; }
-  .card.disabled:hover { transform: none; border-color: #dfe6f2; box-shadow: 0 18px 50px rgba(31,57,104,.08); }
-  .footer { margin-top: 34px; color: #6b7688; font-size: 13px; }
-  code { background: #fff; border: 1px solid #dfe6f2; border-radius: 6px; padding: 1px 5px; font-size: 12px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } main { padding-top: 40px; } }
+  * { box-sizing: border-box }
+  body { margin: 0; color: #171e35; background: #f5f7fc; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif }
+  main { width: min(940px, 91%); margin: auto; padding: 34px 0 60px }
+  header, nav, .title, footer { display: flex; align-items: center; gap: 12px }
+  header { font-size: 18px; font-weight: 650; letter-spacing: -.4px }
+  header span { font-size: 14px; color: #606c85; font-weight: 500; border-left: 1px solid #c8d1e2; padding-left: 14px }
+  section { margin-top: 32px }
+  h1, h2, p { margin: 0 }
+  h1 { margin: 5px 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em }
+  h2 { font-size: 17px; margin-bottom: 12px }
+  p, footer { color: #5f6c84 }
+  a { color: inherit; text-decoration: none }
+  a:hover { color: #2557c5 }
+  :focus-visible { outline: 2px solid #376add; outline-offset: 3px }
+  .hero { border: 1px solid #dae4f8; background: radial-gradient(ellipse at 90% 110%, #ffe1d6ad, transparent 40%), linear-gradient(110deg,#fff 32%,#dfecff); border-radius: 22px; padding: clamp(20px,4vw,36px) }
+  .title { justify-content: space-between; flex-wrap: wrap; gap: 18px }
+  .label { color: #355ece; font-weight: 600; font-size: 13px }
+  .open { background: #305de2; border-radius: 10px; color: white; padding: 10px 18px; font-weight: 600 }
+  .open:hover { background: #244ac0; color: white }
+  nav { flex-wrap: wrap; margin-top: 24px; gap: 8px }
+  nav a { border: 1px solid #dce4f6; border-radius: 9px; background: #ffffffb3; padding: 6px 13px }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(250px,100%),1fr)); gap: 12px }
+  .grid a { border: 1px solid #e3e8f2; border-radius: 14px; background: #fff; padding: 16px 18px; font-weight: 600 }
+  .grid a:hover, nav a:hover { border-color: #a4baf4 }
+  .grid a::before { content: '↗'; float: right; color: #7585a5 }
+  .grid p { font-size: 13px; margin-top: 4px; font-weight: 400 }
+  details { border-top: 1px solid #dfe5f0; margin-top: 26px; padding-top: 20px }
+  summary { font-weight: 600; cursor: pointer }
+  details nav { margin: 12px 0 }
+  footer { margin-top: 26px; font-size: 13px }
 </style>
 </head>
 <body>
-  <main>
-    <div class="eyebrow">Ratel Lumina · Motion Lab</div>
-    <h1>交互与动效原型</h1>
-    <p class="lead">这些原型使用示例数据，不依赖客户端登录和插件加载。</p>
-
-    <section class="grid">
-      <a class="card" href="http://127.0.0.1:8766/sidebar-motion.html"><h2>会话状态感知</h2><p>用同一组会话对比仅运行和全部状态。折叠工作区、模拟切回，看看哪些请求还需要你处理。</p><span class="tag">侧栏状态</span></a>
-      <a class="card" href="http://127.0.0.1:8766/team-board.html"><h2>团队工作区</h2><p>用 README 里的报表导出示例，点选成员、筛选分工并查看示例会话。</p><span class="tag">客户端组件</span></a>
-      <a class="card" href="http://127.0.0.1:8766/team-workspace.html"><h2>团队协作原型</h2><p>在主对话旁查看团队、追查任务依赖，试用套件的独立开关。</p><span class="tag">1.3 设计评审</span></a>
-      <a class="card" href="http://127.0.0.1:8766/particle-stroke.html"><h2>新会话 · 当前版本</h2><p>输入框粒子聚合、鲸鱼和标题描边、辅助控件最后 Echo 归位。需启动 serve-motion 服务。</p><span class="tag">PARTICLE · STROKE · ECHO</span></a>
-      <a class="card" href="compose-entrance.html"><h2>输入 × 新会话</h2><p>旧版存档 A＋C：清楚的新字余辉，标识与输入框的一次柔光入场。</p><span class="tag">DESIGN · A＋C</span></a>
-      <a class="card" href="pulse.html">
-        <h2>发送脉冲 · 旧版存档</h2>
-        <p>旧版：0.88 → 1、520ms、卡片柔光。当前基线是单次按钮光环 360ms，不再闪整张卡片。</p>
-        <span class="tag">M4 · ARCHIVE</span>
-      </a>
-      <a class="card" href="pulse.html#composer">
-        <h2>输入框边缘光晕</h2>
-        <p>平时蓝色呼吸，发送/流式时切光弧旋转。当前预览页包含输入框与按钮上下文。</p>
-        <span class="tag">M2 · HALO</span>
-      </a>
-      <a class="card" href="typing.html">
-        <h2>打字柔光 · 旧版存档</h2>
-        <p>旧版逐键柔光。当前基线是输入时取消呼吸、常亮 360ms，停顿后恢复。</p>
-        <span class="tag">M3 · ARCHIVE</span>
-      </a>
-      <div class="card disabled">
-        <h2>客户端实测</h2>
-        <p>原型只验证视觉；最终以 desktop 客户端重启后的真实 DOM 为准。</p>
-        <span class="tag">LIVE</span>
+<main>
+  <header><img width="34" height="34" src="/assets/brand/lumina-icon.webp" alt="">Ratel Lumina <span>原型目录</span></header>
+  <section class="hero">
+    <div class="title">
+      <div>
+        <div class="label">主原型</div>
+        <h1>团队协作与思考动效</h1>
+        <p>从委派到回传，跟着报表导出任务看一次多智能体协作。</p>
       </div>
-      <a class="card" href="dissolve.html">
-        <h2>文字消解 · 文字合成</h2>
-        <p>输入框文字逐字上浮消散，在消息位置逐字重新凝聚。没有整段缩放。</p>
-        <span class="tag">MODE · DISSOLVE</span>
-      </a>
-      <a class="card" href="mist.html">
-        <h2>雾气 · 旧形态</h2>
-        <p>早期独立的雾气版本存档；客户端已把雾气并入小幽灵的拖尾。</p>
-        <span class="tag">ARCHIVE</span>
-      </a>
-      <a class="card" href="ghost.html">
-        <h2>小幽灵 · 早期形状</h2>
-        <p>早期圆润幽灵的三种形态存档；客户端已改为雾气。</p>
-        <span class="tag">ARCHIVE</span>
-      </a>
-      <a class="card" href="glow.html">
-        <h2>文字辉光 / 流光</h2>
-        <p>静态外发光、呼吸发光、扫光带、逐字波浪四种做法的对比。</p>
-        <span class="tag">REFERENCE</span>
-      </a>
-      <a class="card" href="wave.html">
-        <h2>逐字波浪</h2>
-        <p>新出现的字依次被点亮：输入框与流式输出两种场景。</p>
-        <span class="tag">MODE · WAVE</span>
-      </a>
-    </section>
-
-    <p class="footer">运行 <code>node tools/serve-motion.mjs</code>，然后打开 <code>http://127.0.0.1:8766/index.html</code>。</p>
-  </main>
+      <a class="open" href="coordination.html">打开主原型　→</a>
+    </div>
+    <nav aria-label="直接进入场景">
+      <a href="coordination.html#team">团队协作</a>
+      <a href="coordination.html#thinking">思考动效</a>
+    </nav>
+  </section>
+  <section>
+    <h2>专项预览</h2>
+    <div class="grid">
+      <a href="team-board.html">客户端团队面板<p>用实际插件组件查看成员分工和示例会话。</p></a>
+      <a href="sidebar-motion.html">会话状态<p>模拟待审批、待回答、异常与未读。</p></a>
+      <a href="particle-stroke.html">新会话入场<p>检查粒子聚合、标题和输入框的衔接。</p></a>
+      <a href="settings.html">插件设置<p>查看本地构建的设置面板。</p></a>
+    </div>
+  </section>
+  <section>
+    <h2>动效与材质</h2>
+    <nav aria-label="动效与材质">
+      <a href="flow-study.html">发送流光</a><a href="liquid-study.html">水滴</a><a href="send-feedback.html">发送水纹</a>
+      <a href="tool-motion.html">工具执行</a><a href="wave.html">逐字波浪</a><a href="session-cloud-volume.html">运行光团</a>
+      <a href="silk-ribbon.html">页面光绸</a><a href="optical-silk-lab/v57/index.html">光绸材质</a>
+    </nav>
+  </section>
+  <details>
+    <summary>历史方案与对照实验</summary>
+    <nav aria-label="历史方案">
+      <a href="archive/team-atlas.html?count=20&amp;nested=1">独立图谱早期稿</a><a href="archive/sidebar-motion-2026-10.html">侧栏早期稿</a>
+      <a href="archive/settings-layout.html">设置布局</a><a href="archive/compose-entrance.html">新会话早期稿</a>
+      <a href="archive/pulse.html">发送脉冲</a><a href="archive/typing.html">逐键柔光</a>
+      <a href="archive/dissolve.html">文字消解早期稿</a><a href="archive/ghost.html">小幽灵早期稿</a><a href="archive/mist.html">雾气</a>
+      <a href="archive/glow.html">文字辉光</a><a href="archive/session-cloud.html">光团对照</a>
+      <a href="archive/silk-art.html">SVG 光绸</a><a href="archive/silk-material.html">网格光绸</a>
+    </nav>
+  </details>
+  <footer>仅使用示例数据。协作中的审批与回传为模拟事件，实际功能以客户端为准。</footer>
+</main>
 </body>
 </html>

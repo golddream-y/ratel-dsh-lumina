@@ -11,7 +11,7 @@
 - 眼睛改为大号椭圆 + 白色高光点，加两团淡腮红；
 - 尺寸 46 → 56px，比例更接近"小鬼"。
 
-预览图：`docs/demo/ghost.png`。
+预览图：`docs/demo/archive/ghost.png`。
 
 ## 飞行
 

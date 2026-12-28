@@ -129,12 +129,56 @@ header {
   font-weight: 670;
   letter-spacing: -0.55px;
 }
+.wordmark small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.team-views {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.team-views a {
+  padding: 5px 14px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.team-views a[aria-current] {
+  color: var(--blue);
+  background: var(--tint);
+  font-weight: 600;
+}
+.team-views + main {
+  padding-top: clamp(20px, 4vh, 40px);
+}
+.wordmark small {
+  color: var(--blue);
+  background: var(--tint);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.review:has(.specialty-frame) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.specialty-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+}
 nav {
   height: 100%;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  gap: 36px;
+  gap: clamp(14px, 3vw, 36px);
 }
 nav a {
   display: grid;
@@ -446,6 +490,53 @@ aside {
 .map .rowtitle,
 aside .rowtitle {
   justify-content: space-between;
+}
+.map .rowtitle {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.member-search-toggle {
+  margin-inline-start: auto;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--blue);
+  font-size: 13px;
+}
+.member-search-toggle:hover,
+.member-search button:hover {
+  background: var(--tint);
+}
+.member-search {
+  margin-block: 10px;
+}
+.member-search input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+.member-search ul {
+  padding: 0;
+  margin: 4px 0;
+  list-style: none;
+}
+.member-search button {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-align: start;
+}
+.member-search button span {
+  color: var(--muted);
+}
+.owner .textBtn {
+  flex: none;
+  margin-inline-start: auto;
 }
 .scaleBar,
 .stepper {
@@ -769,7 +860,7 @@ aside .rowtitle {
     margin: 0 9px;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 890px) {
   header {
     flex-wrap: wrap;
     height: auto;
@@ -784,6 +875,13 @@ aside .rowtitle {
     order: 3;
     justify-content: center;
   }
+}
+@media (max-width: 360px) {
+  header { padding-inline: 10px; }
+  .wordmark { gap: 5px; font-size: 16px; }
+  nav { justify-content: space-between; gap: 2px; font-size: 13px; }
+}
+@media (max-width: 620px) {
   main {
     padding: 23px 0;
   }
@@ -835,76 +933,6 @@ aside .rowtitle {
   .detail {
     width: 142px;
     height: 142px;
-  }
-  .track {
-    padding: 16px 20px;
-  }
-  .track button:not(:last-child)::after {
-    margin: 0 9px;
-  }
-}
-@media (max-width: 620px) {
-  header {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 14px 18px 0;
-    gap: 4px;
-  }
-  nav {
-    position: static;
-    height: 44px;
-    width: 100%;
-    transform: none;
-    order: 3;
-    justify-content: center;
-  }
-  main {
-    padding: 23px 0;
-  }
-  .heading {
-    display: block;
-    margin-bottom: 18px;
-  }
-  h1 {
-    font-size: 23px;
-  }
-  .heading p {
-    font-size: 13px;
-  }
-  .heading > button,
-  .heading .choice {
-    margin-top: 16px;
-  }
-  .chat,
-  .map {
-    padding: 18px;
-  }
-  .map {
-    padding-bottom: 0;
-    min-height: 450px;
-  }
-  .chat {
-    font-size: 14px;
-  }
-  .message {
-    max-width: 96%;
-    margin-bottom: 26px;
-  }
-  .dialogue {
-    padding: 6px 0;
-  }
-  .toolrow {
-    margin: 15px 0;
-  }
-  .composer > div {
-    margin-top: 16px;
-  }
-  .material {
-    display: flex;
-    gap: 8px;
-  }
-  .showcase {
-    min-height: 140px;
   }
   .showcase::before {
     width: 132px;

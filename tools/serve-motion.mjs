@@ -29,8 +29,12 @@ createServer(async (request, response) => {
       return
     }
     if (url.pathname === '/team-atlas.html') {
+      response.writeHead(302, { Location: '/archive/team-atlas.html' + url.search }).end()
+      return
+    }
+    if (url.pathname === '/archive/team-atlas.html' || url.pathname === '/coordination.html') {
       const { renderAtlas } = await import('./build-team-atlas.mjs')
-      const page = await renderAtlas()
+      const page = await renderAtlas(url.pathname === '/coordination.html' ? 'coordination' : 'team-atlas')
       response.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(page)
       return
     }
@@ -81,9 +85,18 @@ createServer(async (request, response) => {
       const result = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext}})
       response.writeHead(200, {'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(result.outputText); return
     }
-    const path = assets[url.pathname] ?? resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/particle-stroke.html' : url.pathname))
+    const path = assets[url.pathname] ?? resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))
     if (!assets[url.pathname] && !path.startsWith(root + sep)) { response.writeHead(403).end(); return }
-    const body = await readFile(path)
+    let body
+    try {
+      body = await readFile(path)
+    } catch (error) {
+      // Keep previously circulated links to archived standalone studies usable.
+      if (error.code !== 'ENOENT' || dirname(path) !== root || extname(path) !== '.html') throw error
+      await readFile(resolve(root, 'archive', relative(root, path)))
+      response.writeHead(302, { Location: '/archive/' + url.pathname.slice(1) + url.search }).end()
+      return
+    }
     const types = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' }
     response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' })
     response.end(body)

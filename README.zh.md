@@ -71,7 +71,6 @@ node tools/serve-motion.mjs
 服务启动后，打开下面的页面。
 
 - [团队工作区](http://127.0.0.1:8766/team-board.html) · 选中「回归测试」，点 ↗ 查看示例会话，点「查看全部」恢复全员视图。
-- [多级委派](http://127.0.0.1:8766/team-atlas.html?count=20&nested=1) · 搜索成员，沿分支查看委派路径。
 - [会话侧栏](http://127.0.0.1:8766/sidebar-motion.html) · 切换会话状态，折叠工作区查看汇总。
 - [新会话光绸](http://127.0.0.1:8766/silk-ribbon.html?focus=1) · 点击输入框内外，对比聚焦和失焦的效果。
 

@@ -2,17 +2,24 @@
 
 这里收录产品交互和动效原型。它**不随 npm 包发布**，也不依赖客户端登录或插件加载。
 
-## Agent 协作图谱
+## 主原型与目录
 
-从仓库根目录运行 `node tools/serve-motion.mjs`，打开[协作图谱](http://127.0.0.1:8766/team-atlas.html)或[150 人右栏预览](http://127.0.0.1:8766/team-atlas.html?count=150&scene=idle&narrow=1)。顶部数字只计子 Agent，概览总数包含主 Agent。
+在仓库根目录安装依赖后运行 `node tools/serve-motion.mjs`。打开[原型目录](http://127.0.0.1:8766/)或直接进入[主原型](http://127.0.0.1:8766/coordination.html)。载入实际插件的页面需先运行 `npm run build`。
 
-1. 先选 3 人，用人数旁的「＋」连续加到 9 人，比较原有扇形和放射图。切到 50 人，看不同弧度的光绸缓慢翻面。再到 150 人右栏里从「本轮结束」切换到「3 人重启」与「全员运行」，观察静态反光、细线轮流传光和宽光绸。拖动分隔线能改变栏宽。
-2. 选 20 人，打开顶部「多级委派」。按 `/` 查找 `file-cache`，沿「主 Agent → repo-map → vendor-scan → file-cache」逐级回看分工。试着在「聚焦分支」后反复切换委派方式，检查选中成员与缩放。点「全景」恢复视野，点「查看全部」恢复名单。搜索 `schema-check` 可以对照两个同名成员的上级。
-3. 用「＋」「−」缩放，打开「浏览图谱」后也可以滚轮缩放、拖动平移。用方向键移动焦点，按 Enter 选择。切回 5 人，对比小团队图标和光绸。
+| 入口 | 评审内容 | 源码 |
+| --- | --- | --- |
+| [团队协作](http://127.0.0.1:8766/coordination.html#team) | 默认打开。成员关系用图谱展示委派、等待和回传。任务依赖展示空状态和共享任务 | [协作演示](coordination/main.jsx) |
+| [思考动效](http://127.0.0.1:8766/coordination.html#thinking) | 在 DSH 默认与 Claude Style 示意外观中对比心流和凝光 | [思考动效](coordination/main.jsx) |
 
-「多级委派」只改变示例的父子关系，可与人数和运行场景组合使用。可直接打开[多级委派示例](http://127.0.0.1:8766/team-atlas.html?count=20&nested=1)。
+- 在「团队协作 → 成员关系」切换 3、4、5、20、50、150 个子 Agent，或逐个调整人数。用「两级委派」查看子 Agent 再派发，搜索姓名或分工，在结果中定位成员并聚焦分支。成员详情下方可以沿委派路径回看对应节点。
+- 点「模拟回应」观察解除阻塞和结果回传，或播放全程。权限请求和回传事件为示例。需要检查高密度布局时，可直达 [20 人两级委派](http://127.0.0.1:8766/coordination.html?count=20&nested=1#team)。
+- 在「团队协作 → 任务依赖」打开「演示场景」，对比「暂无共享任务」和「首项任务到达」。用「接口完成」查看解除依赖后的变化。
+- 在「思考动效」优先查看对话中的实际大小，放大图用于检查材质。
 
-[原型源码](team-atlas/main.jsx)复用客户端的鲸鱼、主光环、成员标识和小团队光绸。成员、共享任务与会话均为本地示例，未连接 DSH。运行 `node tools/build-team-atlas.mjs` 可生成离线单页，终端会打印路径。安装 Chrome 和 Playwright 后运行 `node tools/verify-team-atlas.mjs` 检查布局和交互，也可用 `LUMINA_PLAYWRIGHT_PATH` 指定已有的 Playwright 模块。[方案与评审场景](../product/Agent协作图谱设计.md#原型怎么评审)
+### 后续怎么维护
+
+- 日常评审更新同一份主原型，沿用原地址。用 `node tools/build-team-atlas.mjs --coordination` 生成离线单页。旧方案源码归入 `archive/`，旧预览可从历史版本打开。
+- [独立图谱早期稿](http://127.0.0.1:8766/archive/team-atlas.html)保留窄栏、状态压力和布局回归场景。可运行 `node tools/verify-team-atlas.mjs` 检查。开发时也可独立打开[团队工作区示例](http://127.0.0.1:8766/team-workspace.html)，对照自动展开和成员新增。
 
 ## README 团队工作区
 
@@ -29,42 +36,21 @@
 
 本轮只演示[需求稿](../product/1.4-会话状态感知与光绸交互.md)中的侧栏部分。五种光团与客户端共用绘制代码，原型中的状态来源、折叠和返回由本地示例模拟。旧版面板和侧栏实验保存在[原型存档](archive/sidebar-motion-2026-10.html)。
 
-## 套件设计评审
-
-使用同一个服务打开[团队工作区](http://127.0.0.1:8766/team-workspace.html)。点「演示场景」可依次选择「暂无共享任务」和「首项任务到达」，检查任务依赖页的切换。点「本次允许」后，左侧主会话从待审批恢复为运行光团与星河。直接打开 [HTML 文件](team-workspace.html) 时只显示模拟的原生标记。页面只操作示例数据，刷新后复原。[需求和评审问题](../product/Agent团队视图需求.md#原型评审)
-
-- 在「Lumina 设置」中选择手动、智能或始终展开。用「演示场景」里的「首次协作」和「进入已有团队」对比触发时机。收起右栏后，场景菜单会移到主会话标题栏。
-- 选择「新成员加入」，再选择「开始代码审查」，观察新增分支和运行光绸。选择「恢复初始成员」可重复演示。
-- 点「任务依赖」沿着验证任务找到接口开发，在场景菜单中切到「接口完成」查看后续变化。
-
-## 其他原型入口
-
-```sh
-python3 -m http.server 8765 --directory docs/demo
-```
-
-打开 <http://127.0.0.1:8765/>。
-
-现有 pulse / typing 页面保留为旧版选型存档；发送按钮当前为两圈水纹，默认发送模式为流光，水滴等模式仍可选择。新会话、星河与逐字反馈已落地，状态见[功能实现状态](../product/功能实现状态.md)。不要用旧原型代替当前客户端验收。
-
 ## 当前新会话预览
 
 `particle-stroke.html` 加载实际插件构建。先运行 `npm run build`，再运行 `node tools/serve-motion.mjs`，打开 <http://127.0.0.1:8766/particle-stroke.html>。支持重播、三档节奏、聚合中改变宽度，以及主动画完成后的辅助控件 Echo 入场；系统减少动态直接显示内容。该页必须使用这个服务，普通静态服务不提供实际构建与 React 路径。
 
-## 页面
+## 历史动效与对照
 
 | 页面 | 内容 |
 | --- | --- |
-| `particle-stroke.html` | 当前：整个输入框粒子聚合，鲸鱼与标题描边填色，辅助控件最后 Echo 归位，使用实际构建 |
-| `compose-entrance.html` | 已替代的 A＋C 联动设计：新字点亮、柔光入场，支持手动输入与减少动态 |
-| `index.html` | 原型入口与索引 |
-| `pulse.html` | 旧版存档：0.88 缩放 + 520ms 光环 + 卡片柔光 |
-| `typing.html` | 旧版存档：逐键柔光；当前基线为输入常亮 360ms |
-| `dissolve.html` | 候选模式：文字消解 / 文字合成 |
-| `mist.html` | 候选模式：红色雾气飘过 |
-| `ghost.html` | 旧版存档：圆润小幽灵三种形态 |
-| `glow.html` | 参考：文字辉光 / 流光四种做法 |
-| `wave.html` | 逐字波浪的设计原型；客户端已支持该功能 |
+| `archive/compose-entrance.html` | 已替代的 A＋C 联动设计：新字点亮、柔光入场，支持手动输入与减少动态 |
+| `archive/pulse.html` | 旧版存档：0.88 缩放 + 520ms 光环 + 卡片柔光 |
+| `archive/typing.html` | 旧版存档：逐键柔光；当前基线为输入常亮 360ms |
+| `archive/dissolve.html` | 文字消解与合成的早期选型 |
+| `archive/mist.html` | 候选模式：红色雾气飘过 |
+| `archive/ghost.html` | 旧版存档：圆润小幽灵三种形态 |
+| `archive/glow.html` | 参考：文字辉光 / 流光四种做法 |
 
 原型页尽量复用正式实现的 CSS keyframes、时长和缓动；差异只在于用静态 mock DOM 代替客户端真实 DOM。
 最终验收仍以 desktop 客户端重启后的真实行为为准。
@@ -75,13 +61,13 @@ python3 -m http.server 8765 --directory docs/demo
 
 运行 `npm run build` 与 `node tools/serve-motion.mjs`，打开 <http://127.0.0.1:8766/silk-ribbon.html>。页面使用实际插件构建，可检查聚焦显现、失焦淡出和窗口尺寸变化；原型不发送消息。
 
-- [WebGPU 静态材质样板](http://127.0.0.1:8766/silk-material.html)：与客户端共用渲染内核，默认定格，时间滑块和播放用于比较折面与反光。服务由 `node tools/serve-motion.mjs` 启动。
+- [WebGPU 静态材质样板](http://127.0.0.1:8766/archive/silk-material.html)：与客户端共用渲染内核，默认定格，时间滑块和播放用于比较折面与反光。服务由 `node tools/serve-motion.mjs` 启动。
 
 编辑 `assets/motion/silk-study.svg` 后执行 `npm run gen:silk`，不要直接修改生成的 TypeScript 资产。
 
-- [静态 SVG 美术样板](http://127.0.0.1:8766/silk-art.html)：查看当前美术稿及 README 参考。
+- [静态 SVG 美术样板](http://127.0.0.1:8766/archive/silk-art.html)：查看当前美术稿及 README 参考。
 
-`silk-material.html` 与客户端共用 SVG 纹理和 WebGPU 网格渲染；主高光来自 SVG。旧参数曲面实验、上一版对照资产与入口已清理，历史方案可从 Git 查询。
+`archive/silk-material.html` 与客户端共用 SVG 纹理和 WebGPU 网格渲染；主高光来自 SVG。旧参数曲面实验、上一版对照资产与入口已清理，历史方案可从 Git 查询。
 
 ## 发送反馈
 
@@ -100,10 +86,3 @@ python3 -m http.server 8765 --directory docs/demo
 
 
 首次发送回归：`node tools/verify-first-send.mjs` 检查居中输入框归位、文字同步、重新挂载和取消恢复。可用 `LUMINA_EVIDENCE_DIR` 指向 `.local/diagnostics/`，诊断输出不入库。普通静态发送预览不代表已覆盖首次布局迁移。
-
-## 思考动效与团队协作评审
-
-执行 `node tools/build-team-atlas.mjs --coordination`，打开终端输出的单页。原型使用[现有光环和团队图谱组件](coordination/main.jsx)，不读取个人会话，不提交审批，未注册任何等待行扩展。
-
-- 「思考动效」在 DSH 默认和 Claude Style 两种示意外观中切换心流、凝光。优先看对话中的实际尺寸，放大图用于检查材质。停止按钮仅作用于示例。
-- 「团队协作」在「成员关系」下切换 3、4、5、20、50、150 个子 Agent，也可以用加减按钮逐个调整。总人数含主 Agent。选择「直接委派」或「两级委派」对比主 Agent 直派与子 Agent 再派发。切换人数或委派方式保留当前阶段。在图上选择成员，点「模拟回应」查看解除阻塞与结果回传。播放全程使用固定脚本，回传与权限请求均为示例事件，不代表宿主已经提供这些信号。

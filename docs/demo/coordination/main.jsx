@@ -251,10 +251,18 @@ function scenario(count, step, status, nested) {
 function Team({ motion, count, setCount, nested, setNested }) {
   const [step, go] = useState(2),
     [selected, select] = useState(null),
-    [auto, play] = useState(false)
+    [auto, play] = useState(false),
+    [searchOpen, showSearch] = useState(false),
+    [search, setSearch] = useState('')
+  const searchInput = useRef(null)
   const controls = useRef(null)
   const [label, head, desc, status, target] = steps[step]
   const members = useMemo(() => scenario(count, step, status, nested), [count, step, status, nested])
+  const query = search.trim().toLowerCase()
+  const results = query ? members.filter(member =>
+    `${member.name} ${member.description}`.toLowerCase().includes(query),
+  ) : []
+  const matches = query ? new Set(results.map(member => member.id)) : null
   const running = members.filter((m) => m.status === 'running').length
   function resize(next) {
     if (next === count) return
@@ -280,6 +288,15 @@ function Team({ motion, count, setCount, nested, setNested }) {
     select(null)
     play(false)
   }
+  function focusMember(id) {
+    setSearch('')
+    showSearch(false)
+    controls.current?.inspect(id)
+    play(false)
+  }
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus()
+  }, [searchOpen])
   useEffect(() => {
     if (!auto || !motion) return
     const t = setTimeout(() => {
@@ -326,6 +343,18 @@ function Team({ motion, count, setCount, nested, setNested }) {
               <span>
                 {members.length} 名成员 · {running} 人运行中
               </span>
+              <button
+                type="button"
+                className="member-search-toggle"
+                aria-expanded={searchOpen}
+                aria-controls="member-search"
+                onClick={() => {
+                  showSearch(!searchOpen)
+                  setSearch('')
+                }}
+              >
+                搜索成员
+              </button>
             </div>
             <div className="scaleBar">
               <div className="stepper" role="group" aria-label="调整子 Agent 数量">
@@ -351,6 +380,39 @@ function Team({ motion, count, setCount, nested, setNested }) {
                 update={toggleMode}
               />
             </div>
+            <form
+              id="member-search"
+              className="member-search"
+              hidden={!searchOpen}
+              role="search"
+              onSubmit={e => {
+                e.preventDefault()
+                if (results.length) focusMember(results[0].id)
+              }}
+            >
+              <input
+                ref={searchInput}
+                aria-label="成员姓名或分工"
+                placeholder="成员姓名或分工"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+              {query && (
+                <>
+                  <p role="status">{results.length ? `找到 ${results.length} 名成员` : '没有匹配的成员'}</p>
+                  <ul>
+                    {results.slice(0, 6).map(member => (
+                      <li key={member.id}>
+                        <button type="button" onClick={() => focusMember(member.id)}>
+                          <strong>{member.name}</strong>
+                          <span>{member.description}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </form>
             <Graph
               members={members}
               badges={badges}
@@ -361,6 +423,7 @@ function Team({ motion, count, setCount, nested, setNested }) {
               }}
               controls={controls}
               locale="zh"
+              matches={matches}
               playing={motion}
               motion={motion}
             />
@@ -388,7 +451,7 @@ function Team({ motion, count, setCount, nested, setNested }) {
                 回归测试 <span>等待权限核对</span>
               </div>
             )}
-            {nested && (
+            {(nested || selected) && (
               <div className="delegatePath">
                 <span>{selected ? '所选成员的委派路径' : '回归测试的委派路径'}</span>
                 <div>
@@ -396,8 +459,7 @@ function Team({ motion, count, setCount, nested, setNested }) {
                     <button
                       key={m.id}
                       onClick={() => {
-                        controls.current?.inspect(m.id)
-                        play(false)
+                        focusMember(m.id)
                       }}
                     >
                       {i > 0 && <Glyph name="arrow" />}
@@ -413,6 +475,7 @@ function Team({ motion, count, setCount, nested, setNested }) {
                 <strong>{person.name}</strong>
                 <p>{person.description}</p>
               </div>
+              {selected && <button className="textBtn" onClick={() => focusMember(selected)}>聚焦分支</button>}
             </div>
             <div className="actions">
               <button
@@ -421,7 +484,7 @@ function Team({ motion, count, setCount, nested, setNested }) {
                   if (selected) {
                     select(null)
                     controls.current?.reset()
-                  } else controls.current?.inspect(target)
+                  } else focusMember(target)
                   play(false)
                 }}
               >
@@ -439,10 +502,20 @@ function Team({ motion, count, setCount, nested, setNested }) {
     </>
   )
 }
+const views = [
+  { id: 'team', title: '团队协作' },
+  { id: 'thinking', title: '思考动效' },
+]
+function currentView() {
+  return location.hash === '#thinking' ? 'thinking' : location.hash === '#tasks' ? 'tasks' : 'team'
+}
 function App() {
-  const [count, setCount] = useState(4)
-  const [nested, setNested] = useState(false)
-  const [tab, change] = useState(location.hash === '#thinking' ? 0 : 1),
+  const [count, setCount] = useState(() => {
+    const count = Number(new URLSearchParams(location.search).get('count'))
+    return Number.isInteger(count) && count >= 3 && count <= 150 ? count : 4
+  })
+  const [nested, setNested] = useState(() => new URLSearchParams(location.search).get('nested') === '1')
+  const [view, change] = useState(currentView),
     [dark, night] = useState(false)
   const [paused, pause] = useState(false),
     [hidden, hide] = useState(document.hidden),
@@ -451,7 +524,7 @@ function App() {
     const m = matchMedia('(prefers-reduced-motion: reduce)'),
       sync = () => limit(m.matches),
       vis = () => hide(document.hidden)
-    const hash = () => change(location.hash === '#thinking' ? 0 : 1)
+    const hash = () => change(currentView())
     m.addEventListener('change', sync)
     document.addEventListener('visibilitychange', vis)
     window.addEventListener('hashchange', hash)
@@ -463,22 +536,21 @@ function App() {
   }, [])
   const motion = !paused && !reduce && !hidden
   return (
-    <div className="review" data-dark={dark} data-still={!motion}>
+    <div className="review" data-dark={dark && view !== 'tasks'} data-still={!motion}>
       <style>{memberStyle + atlasStyle}</style>
       <header>
         <div className="wordmark">
           <LuminaRing size={30} periodic={false} />
-          Ratel Lumina
+          Ratel Lumina <small>主原型</small>
         </div>
-        <nav>
-          <a href="#thinking" aria-current={!tab ? 'page' : undefined}>
-            思考动效
-          </a>
-          <a href="#team" aria-current={tab ? 'page' : undefined}>
-            团队协作
-          </a>
+        <nav aria-label="原型场景">
+          {views.map(item => (
+            <a key={item.id} href={'#' + item.id} aria-current={(view === item.id || (item.id === 'team' && view === 'tasks')) ? 'page' : undefined}>
+              {item.title}
+            </a>
+          ))}
         </nav>
-        <div className="options">
+        {view !== 'tasks' && <div className="options">
           <button
             disabled={reduce}
             aria-label={motion ? '暂停动效' : '恢复动效'}
@@ -490,15 +562,25 @@ function App() {
           <button aria-label="切换明暗" title="切换明暗" onClick={() => night(!dark)}>
             <Glyph name={dark ? 'sun' : 'moon'} />
           </button>
-        </div>
+        </div>}
       </header>
-      <main>
-        {tab ? (
-          <Team motion={motion} count={count} setCount={setCount} nested={nested} setNested={setNested} />
-        ) : (
-          <Thinking motion={motion} />
-        )}
-      </main>
+      {view !== 'thinking' && (
+        <div className="team-views" role="group" aria-label="团队协作视图">
+          <a href="#team" aria-current={view === 'team' ? 'page' : undefined}>成员关系</a>
+          <a href="#tasks" aria-current={view === 'tasks' ? 'page' : undefined}>任务依赖</a>
+        </div>
+      )}
+      {view === 'tasks' ? (
+        <iframe className="specialty-frame" title="任务依赖" srcDoc={__TASKS_HTML__} />
+      ) : (
+        <main>
+          {view === 'team' ? (
+            <Team motion={motion} count={count} setCount={setCount} nested={nested} setNested={setNested} />
+          ) : (
+            <Thinking motion={motion} />
+          )}
+        </main>
+      )}
     </div>
   )
 }

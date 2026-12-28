@@ -22,7 +22,7 @@ const state={
   auto:'smart',review:null,dismissed:false,seen:false
 }
 const root=$('#app')
-if(location.hash==='#empty')Object.assign(state,{stage:7,ask:false,map:'tasks'})
+if(location.hash==='#empty'||root.dataset.scene==='empty')Object.assign(state,{stage:7,ask:false,map:'tasks'})
 const sessionTree = SessionRows.mount($('.history'), [
   {name:'report-center',sessions:[
     {id:'report',name:'实现报表导出',time:'刚刚'},

@@ -1,6 +1,6 @@
 # 独立 SVG 美术样板
 
-用户否定三条波浪状源图，要求先把 SVG 画好。本轮只创建 assets/motion/silk-study.svg 与 docs/demo/silk-art.html，暂不改客户端渲染。SVG 包含宽带、反面、非等距窄褶皱、锐利高光、局部柔光与三处聚光；全部为可编辑矢量路径与渐变。滤镜只作为静态美术探索，未映射到 WebGPU。
+用户否定三条波浪状源图，要求先把 SVG 画好。本轮只创建 assets/motion/silk-study.svg 与 docs/demo/archive/silk-art.html，暂不改客户端渲染。SVG 包含宽带、反面、非等距窄褶皱、锐利高光、局部柔光与三处聚光；全部为可编辑矢量路径与渐变。滤镜只作为静态美术探索，未映射到 WebGPU。
 
 技术设计、需求及 Demo 索引已同步。浏览器截图已查看；SVG 与参考图片加载正常，pageerror=[]、无横向溢出。静态文件未新增单元测试或重复执行客户端测试；尚无用户视觉认可，不安装或发布该美术探索。
 
