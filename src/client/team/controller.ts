@@ -3,7 +3,7 @@ import type { ConfigStore } from '../core/config.ts'
 import { idleMainEditor } from '../adapter/targets.ts'
 import type { BoardView } from './Board.tsx'
 import type { Address, SessionList } from './model.ts'
-import { resourceAddress } from './model.ts'
+import { resourceAddress, roster } from './model.ts'
 
 export const TAB_ID = '@ratel-works/dsh-lumina/team'
 export const KIND = 'lumina-team'
@@ -208,27 +208,15 @@ export class TeamController {
     const current = projections[id]?.values.agentTeam
     // A local delegation is addressable even with the shared task board off.
     if (current?.enabled && current.failure !== undefined) return false
-    let child = address.childSessionId
-    let parent = address.parentSessionId
-    const checked = new Set<string>()
-    while (child !== id) {
-      if (checked.has(child)) return false
-      checked.add(child)
-      const item = projections[parent]?.values.subagentCatalog?.find(entry => entry.id === child)
-      const expectedParent = list.byId[child]?.parentId
-      if (!item || item.mode === 'external' || (child === address.childSessionId && address.mode !== item.mode)
-        || (expectedParent !== undefined && expectedParent !== parent)
-        || list.byId[child]?.formatStatus === 'migration-required'
-        || ['migration-required', 'error'].includes(projections[child]?.state ?? '')) return false
-      child = parent
-      parent = list.byId[child]?.parentId ?? id
-    }
-    const resource = resourceAddress(address)
+    const direct = projections[id]?.values.subagentCatalog
+    const live = roster(id, direct, list, new Map(), undefined, false).addresses.get(address.childSessionId)
+    if (!live || live.parentSessionId !== address.parentSessionId || live.mode !== address.mode) return false
+    const resource = resourceAddress(live)
     try {
       const handler = sidebarRightTabs.get('subagentchat')
       if (handler && handler.canOpen?.(resource) !== false) {
         tab.actions.openResource(resource, { preferNewPane: true })
-      } else if (uiWorkspace) uiWorkspace.openSession(address)
+      } else if (uiWorkspace) uiWorkspace.openSession(live)
       else return false
       return true
     } catch { return false }

@@ -101,6 +101,11 @@ textarea::placeholder{color:#989fab}
 #team-page,#member-page{flex:1;padding:0 clamp(16px,4.8cqw,42px) 28px}
 .intro{padding:clamp(20px,3.5vh,34px) 0 8px;gap:8px}
 .intro>div:first-child{min-width:0}
+#team-page:has(.empty-tasks:not([hidden])){display:flex;flex-direction:column}
+.empty-tasks{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px 0 clamp(28px,10vh,110px)}
+.empty-tasks img{width:min(70%,310px,54vh);height:auto;pointer-events:none;user-select:none}
+.empty-tasks h2{font-size:17px;font-weight:600;margin-top:18px}
+.empty-tasks p{font-size:13px;line-height:1.65;text-wrap:balance;max-width:23em;margin-top:6px;color:var(--muted)}
 h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:21px;line-height:1.4;letter-spacing:-.4px;color:#191d24;font-weight:630}
 .scene{position:relative;margin-right:5px}
 .chat .scene{z-index:5}

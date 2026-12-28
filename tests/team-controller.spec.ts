@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConfigStore, DEFAULT_CONFIG, type TeamAutoOpen } from '../src/client/core/config.ts'
 import { KIND, TeamController, type TeamServices, type TeamTab } from '../src/client/team/controller.ts'
-import { requestStatus, roster, visibleTasks, type SessionList } from '../src/client/team/model.ts'
+import { requestStatus, roster, visibleTasks, type Child, type SessionList } from '../src/client/team/model.ts'
 import { installTeam } from '../src/client/team/install.ts'
 import { teamSlots, TeamGlyph } from '../src/client/team/Workspace.tsx'
 import { mainRequestCard } from '../src/client/adapter/targets.ts'
@@ -476,10 +476,32 @@ describe('host team projection', () => {
     expect(result.failed).toEqual(['api'])
     expect(result.addresses.has('api')).toBe(false)
     const moved = { ...list.byId, api: { parentId: 'another' } }
-    expect(roster('r', direct, { ...broken, byId: moved }, new Map(), undefined, true).failed).toEqual([])
+    const conflicted = roster('r', direct, { ...broken, byId: moved }, new Map(), undefined, true)
+    expect(conflicted.failed).toEqual([])
+    expect(conflicted.members.find(member => member.id === 'api')?.parentId).toBeUndefined()
     host.sessions.list.set({ ...list, byId: moved })
     expect(controller.openChild('r', tab, address)).toBe(false)
     expect(tab.actions.openResource).not.toHaveBeenCalled()
+    controller.dispose()
+  })
+
+  it('opens a third-level member through catalogs when an intermediate summary is missing', () => {
+    const { host, controller, tab } = setup()
+    const list = data()
+    const leaf: Child = { id: 'leaf', mode: 'one-shot' }
+    const byId = { ...list.byId }
+    delete byId[nested.id]
+    const live: SessionList = { ...list, byId, projectionsBySession: {
+      ...list.projectionsBySession,
+      [nested.id]: { state: 'ready', values: { subagentCatalog: [leaf] } },
+    } }
+    const address = roster('r', live.projectionsBySession.r?.values.subagentCatalog, live, new Map(), undefined, true)
+      .addresses.get(leaf.id)!
+    host.sessions.list.set(live)
+    expect(controller.openChild('r', tab, address)).toBe(true)
+    expect(tab.actions.openResource).toHaveBeenCalledWith(
+      'dsh-resource://subagentchat/session/leaf?parent=test%2F%3F&mode=one-shot', { preferNewPane: true },
+    )
     controller.dispose()
   })
 

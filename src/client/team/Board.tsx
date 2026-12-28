@@ -1,9 +1,11 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import taskIllustration from '../../../assets/team/empty-task-dependencies.webp'
 import { REDUCE_MOTION_QUERY } from '../core/motion.ts'
 import type { TeamMember, TeamTask } from './model.ts'
 import { MemberGraph, memberStatus } from './MemberGraph.tsx'
 import { MemberBadge, memberBadges, type MemberBadges } from './MemberBadge.tsx'
 import { TeamSignature } from './TeamSignature.tsx'
+import { Graph, type AtlasControls, type AtlasView } from './atlas/Graph.tsx'
 
 /** The tab owns this view. Only UI coordinates and identities survive hiding it. */
 export interface BoardView {
@@ -12,6 +14,7 @@ export interface BoardView {
   person?: string
   task?: string
   scrollTop?: number
+  atlas?: AtlasView
 }
 
 interface BoardProps {
@@ -235,8 +238,12 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   useLayoutEffect(() => { view.badges = badges }, [view, badges])
   const [showDependencies, setDependencies] = useState(shared && !!view.dependencies)
   const dependencies = shared && showDependencies
+  // Only a confirmed empty board replaces both panes. A filter or a missing edge never does.
+  const blank = dependencies && !items.length
   const [revealMembers, setRevealMembers] = useState(entering && !dependencies)
   const [personId, setPerson] = useState(view.person)
+  const [finding, setFinding] = useState(false)
+  const [query, setQuery] = useState('')
   const [taskId, setTask] = useState(view.task)
   // A partial directory is not a removal. Preserve a filter by ID while
   // refreshing, but never offer a link to an unconfirmed member.
@@ -245,12 +252,33 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   } : undefined) : undefined
   const selected = taskId ? index.get(taskId) : undefined
   const chosen = !person || person.id === selected?.task.ownerId ? selected : undefined
+  const lineage: TeamMember[] = []
+  const ancestors = new Set([person?.id])
+  for (let current = directory.get(person?.parentId ?? ''); current && !ancestors.has(current.id);
+    current = directory.get(current.parentId ?? '')) {
+    ancestors.add(current.id)
+    lineage.unshift(current)
+  }
+  const matching = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase()
+    if (!term) return null
+    return members.filter(member => [member.name, member.description]
+      .some(value => value?.toLocaleLowerCase().includes(term)))
+  }, [members, query])
+  const matches = useMemo(() => matching && new Set(matching.map(member => member.id)), [matching])
+  const graphMembers = useMemo(() => stale ? members.map(member => ({ ...member, status: 'unknown' as const })) : members,
+    [members, stale])
+  const controls = useRef<AtlasControls | null>(null)
+  const memory = useMemo(() => view.atlas ??= {}, [view])
+  const atlasAvailable = typeof ResizeObserver !== 'undefined' && !!members.length
   const shown = person ? items.filter(item => item.task.ownerId === person.id) : items
   const lead = members[0]
   const request = !stale && lead && requestLabel(lead.status, zh)
   const running = members.filter(m => m.status === 'running').length
   const done = items.filter(t => t.phase === 'done').length
   const board = useRef<HTMLDivElement>(null)
+  const illustration = useRef<HTMLImageElement>(null)
+  const diagram = useRef<HTMLElement>(null)
   const intro = useRef<HTMLDivElement>(null)
   const rows = useRef(new Map<string, HTMLButtonElement>())
   const jump = useRef<string | null>(null)
@@ -258,6 +286,7 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   const profiles = useRef<HTMLUListElement>(null)
   const revealProfile = useRef(false)
   const transitions = useRef(new Set<Animation>())
+  const wasBlank = useRef(false)
   const previous = useRef<typeof index | null>(null)
   const id = useId()
 
@@ -303,6 +332,8 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   useLayoutEffect(() => {
     const before = previous.current
     previous.current = index
+    const fromBlank = wasBlank.current
+    wasBlank.current = blank
     const profileChanged = revealProfile.current
     revealProfile.current = false
     if (profileChanged && personId) {
@@ -317,6 +348,14 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
       animation.onfinish = animation.oncancel = () => transitions.current.delete(animation)
     }
     if (!before && intro.current) track(intro.current.animate({ opacity: [0, 1] }, { duration: 160, fill: 'backwards', delay: 95 }))
+    if (illustration.current && !fromBlank) {
+      track(illustration.current.animate({ opacity: [0, 1], transform: ['translateY(8px) scale(.96)', 'none'] },
+        { duration: 360, easing: 'cubic-bezier(.22,.72,.23,1)' }))
+    }
+    if (fromBlank && dependencies && index.size && diagram.current) {
+      track(diagram.current.animate({ opacity: [0, 1], transform: ['translateY(6px)', 'none'] },
+        { duration: 240, easing: 'cubic-bezier(.22,.72,.23,1)' }))
+    }
     if (profileChanged && profiles.current) {
       track(profiles.current.animate({ opacity: [.45, 1], transform: ['translateY(5px)', 'translateY(0)'] },
         { duration: 200, easing: 'cubic-bezier(.22,.72,.23,1)' }))
@@ -331,11 +370,18 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
         { duration: 160, delay, easing: 'ease-out', fill: 'backwards' }))
       delay = Math.min(before ? 150 : 370, delay + 50)
     }
-  }, [index, entering, motion, stale, personId])
+  }, [index, entering, motion, stale, personId, dependencies, blank])
 
   function toggleMember(id: string) {
     revealProfile.current = !shared
     setPerson(person?.id === id ? undefined : id)
+  }
+
+  function pickMember(id: string) {
+    setFinding(false)
+    setQuery('')
+    if (controls.current) controls.current.inspect(id)
+    else setPerson(id)
   }
 
   const select = (id: string) => {
@@ -368,8 +414,15 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
   const teamHeading = zh ? '成员分工' : 'Member assignments'
   const showAll = person && <button type="button" className="lt-all" onClick={() => {
     toggleMember(person.id)
+    controls.current?.reset()
     sectionHeading.current?.focus({ preventScroll: true })
   }}>{zh ? '查看全部' : 'View all'}</button>
+
+  const memberPath = !!lineage.length && <nav className="lt-lineage" aria-label={zh ? '委派路径' : 'Delegation path'}>
+    {lineage.map(member => <button type="button" key={member.id}
+      onClick={() => pickMember(member.id)}>{member.name}</button>)}
+    <span aria-current="true">{person?.name}</span>
+  </nav>
 
   return <div data-lumina-team="" ref={board} onScroll={e => { view.scrollTop = e.currentTarget.scrollTop }}>
     <div className="lt-body">
@@ -389,6 +442,8 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
           <button type="button" aria-pressed={!dependencies} onClick={() => setDependencies(false)}>{graph}</button>
           <button type="button" aria-pressed={dependencies} onClick={() => {
             setRevealMembers(false)
+            setFinding(false)
+            setQuery('')
             setDependencies(true)
             setPerson(undefined)
           }}>{deps}</button>
@@ -398,11 +453,56 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
         {partial && (zh ? '仅显示已加载的成员' : 'Showing loaded members only')}
         {retry && <button type="button" className="lt-link" onClick={retry}>{zh ? '重试' : 'Retry'}</button>}
       </div>}
-      <div className="lt-split">
-        <section data-team-graph="" aria-label={dependencies ? deps : graph}>
+      {blank ? !stale && <section className="lt-empty-tasks" role="status">
+        <img ref={illustration} src={taskIllustration} alt="" width="640" height="320" draggable={false} />
+        <h2>{zh ? '暂无共享任务' : 'No shared tasks yet'}</h2>
+        <p>{zh ? '创建共享任务后，这里会显示分工与依赖关系。'
+          : 'Task owners and dependencies will appear here when your team creates shared tasks.'}</p>
+      </section> : <div className="lt-split">
+        <section ref={diagram} data-team-graph="" aria-label={dependencies ? deps : graph}>
           {dependencies
             ? <Dependencies items={items} selected={chosen?.task.id} select={select} zh={zh} />
-            : <MemberGraph members={stale ? members.map(m => ({ ...m, status: 'unknown' as const })) : members}
+            : atlasAvailable ? <>
+              {members.length > 1 && <div className="lt-find">
+                <button type="button" className="lt-link" aria-expanded={finding} aria-controls={finding ? id + '-find' : undefined}
+                  onClick={() => { setFinding(!finding); setQuery('') }}>{zh ? '查找成员' : 'Find member'}</button>
+                {finding && <div id={id + '-find'} className="lt-find-panel" onKeyDown={event => {
+                  if (event.key !== 'Escape') return
+                  event.stopPropagation()
+                  event.currentTarget.parentElement?.querySelector('button')?.focus()
+                  setFinding(false)
+                  setQuery('')
+                }}>
+                  <input autoFocus type="search" aria-label={zh ? '搜索成员或分工' : 'Search members or assignments'}
+                    placeholder={zh ? '搜索成员或分工' : 'Search members or assignments'}
+                    value={query} onChange={event => setQuery(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                      event.preventDefault()
+                      event.stopPropagation()
+                      const member = (matching ?? members)[0]
+                      if (member) pickMember(member.id)
+                    }} />
+                  <ul>
+                    {(matching ?? members).map(member => <li key={member.id}>
+                      <button type="button" onClick={() => pickMember(member.id)}>
+                        <MemberBadge badge={badges.get(member.id)} status={stale ? 'unknown' : member.status} />
+                        <span><strong>{member.name}</strong><small>{[
+                          directory.get(member.parentId ?? '')?.name, member.description,
+                        ].filter(Boolean).join(' · ')}</small></span>
+                      </button>
+                    </li>)}
+                  </ul>
+                  {matching?.length === 0 && <p>{zh ? '没有匹配的成员' : 'No matching members'}</p>}
+                </div>}
+              </div>}
+              <Graph members={graphMembers} badges={badges} selected={person?.id} locale={locale}
+                select={(member, ensure) => {
+                  if (ensure && member) setPerson(member)
+                  else if (member) toggleMember(member)
+                  else setPerson(undefined)
+                }} motion={motion && !stale} matches={matches} controls={controls} memory={memory} />
+            </> : <MemberGraph members={graphMembers}
                 badges={badges} shared={shared} selected={person?.id} onSelect={toggleMember}
                 motion={motion && !stale} entering={revealMembers} locale={locale} />}
         </section>
@@ -411,6 +511,7 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
             <h2 ref={sectionHeading} tabIndex={-1}>{teamHeading}</h2>
             {showAll}
           </div>
+          {atlasAvailable && memberPath}
           <ul ref={profiles}>
             {(person ? [person] : members).map(member => {
               const state = stale ? 'unknown' : member.status
@@ -443,9 +544,10 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
                 {memberStatus(stale ? 'unknown' : person.status, locale)}</span>
               {conversation(person)}
             </div>
+            {atlasAvailable && memberPath}
             {person.description && <p>{person.description}</p>}
           </div>}
-          {!shown.length && <p className="lt-note">{person
+          {!shown.length && !stale && <p className="lt-note">{person
             ? zh ? '暂无负责的任务' : 'No tasks assigned'
             : zh ? '暂无共享任务' : 'No shared tasks'}</p>}
           {shown.map(({ task, phase, owner, ownerLabel, progress, waiting, next, incomplete }, n) => {
@@ -490,7 +592,7 @@ export function Board({ members, tasks, shared = true, stale, partial, entering,
             </div>
           })}
         </section>}
-      </div>
+      </div>}
     </div>
   </div>
 }

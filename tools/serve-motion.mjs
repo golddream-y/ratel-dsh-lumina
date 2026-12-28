@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url)
 const port = Number(process.env.LUMINA_DEMO_PORT ?? 8766)
 const assets = {
   '/assets/deepseek-harness-logo-v2.svg': resolve('assets/deepseek-harness-logo-v2.svg'),
+  '/assets/team/empty-task-dependencies.webp': resolve('assets/team/empty-task-dependencies.webp'),
   '/assets/brand/lumina-icon.webp': resolve('assets/brand/lumina-icon.webp'),
   '/__lumina/optical-banner.png': resolve('assets/readme/hero-zh-CN-optical-v2.png'),
   '/__lumina/client.js': resolve('lib/client.js'),
@@ -20,6 +21,19 @@ const assets = {
 createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://localhost')
+    // Browser modules request the WebP as a script. Match the client's data URL loader.
+    if (url.pathname.endsWith('.webp') && assets[url.pathname] && request.headers['sec-fetch-dest'] === 'script') {
+      const data = await readFile(assets[url.pathname], 'base64')
+      response.writeHead(200, { 'Content-Type': 'text/javascript', 'Vary': 'Sec-Fetch-Dest', 'Cache-Control': 'no-store' })
+        .end(`export default 'data:image/webp;base64,${data}'`)
+      return
+    }
+    if (url.pathname === '/team-atlas.html') {
+      const { renderAtlas } = await import('./build-team-atlas.mjs')
+      const page = await renderAtlas()
+      response.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(page)
+      return
+    }
     if (url.pathname === '/__lumina/host-theme.css') {
       const styles = resolve(dirname(require.resolve('@deepseek-ai/dsh-client-ui-theme')), '../src/styles')
       const sheets = await Promise.all(['base', 'design-platform', 'focus', 'scrollbar'].map(

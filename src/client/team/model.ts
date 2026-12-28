@@ -111,12 +111,13 @@ export function roster(
       const external = child.mode === 'external'
       const summary = external ? undefined : list.byId[child.id]
       const snapshot = list.projectionsBySession[child.id]
+      const parentConflict = summary?.parentId !== undefined && summary.parentId !== parent.id
       const inaccessible = summary?.formatStatus === 'migration-required' || snapshot?.state === 'migration-required'
-        || (summary?.parentId !== undefined && summary.parentId !== parent.id)
+        || parentConflict
       const unavailable = inaccessible || snapshot?.state === 'error'
       const name = child.name || child.label || summary?.title || (external ? (zh ? '外部任务' : 'External task') : 'Agent')
       members.push({
-        id: child.id, name, parentId: parent.id, external: external || unavailable,
+        id: child.id, name, parentId: parentConflict ? undefined : parent.id, external: external || unavailable,
         status: external || unavailable ? 'unknown' : statusOf(child.id, list, statuses),
         description: child.label !== name ? child.label : undefined,
       })

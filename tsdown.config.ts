@@ -60,6 +60,8 @@ export default defineConfig([
     outDir: 'lib',
     format: 'cjs',
     platform: 'browser',
+    // DSH serves the client factory without a public asset directory.
+    loader: { '.webp': 'dataurl' },
     target: 'es2024',
     dts: false,
     // The host half writes into the same lib/ directory; a default clean

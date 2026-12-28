@@ -16,6 +16,12 @@ try {
   for (const lang of ['zh', 'en']) {
     await page.goto(origin + '/team-board.html?lang=' + lang)
     await links.first().waitFor()
+    await page.setViewportSize({ width: 426, height: 676 })
+    const names = board.locator('.stage .point:not(.lead) .caption > span')
+    await page.waitForFunction(() => document.querySelectorAll('.stage .point:not(.lead) .caption > span').length === 4)
+    assert.deepEqual(await names.allTextContents(), lang === 'zh'
+      ? ['接口开发', '前端开发', '回归测试', '文档编写'] : ['API', 'Frontend', 'QA', 'Docs'])
+    assert.deepEqual(await names.evaluateAll(items => items.filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.textContent)), [])
     await page.evaluate(() => {
       const button = document.body.appendChild(document.createElement('button'))
       button.id = 'diagnostics'
@@ -62,7 +68,78 @@ try {
       assert.equal(await links.count(), 5)
     }
     console.log(lang, 'team layout, touch and keyboard navigation passed')
+    await page.goto(origin + '/team-board.html?empty&lang=' + lang)
+    const art = board.locator('.lt-empty-tasks img')
+    await art.evaluate(img => img.decode())
+    assert.equal(await board.locator('.lt-split').count(), 0)
+    for (const width of [280, 432, 1024]) {
+      await page.setViewportSize({ width, height: 580 })
+      assert.ok(await art.evaluate(img => {
+        const rect = img.getBoundingClientRect()
+        return rect.width > 0 && Math.abs(rect.x + rect.width / 2 - innerWidth / 2) < 2
+          && img.getAnimations().length === 0
+      }))
+    }
+    await board.locator('.lt-toggle button').first().click()
+    await board.locator('[data-lumina-atlas]').waitFor()
+    assert.equal(await art.count(), 0)
   }
+  // Drive the production board with directory updates, as the host does.
+  await page.setViewportSize({ width: 432, height: 720 })
+  await page.goto(origin + '/team-board.html')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(async () => {
+    const { Board } = await import('/__lumina/source/team/Board.jsx')
+    const { makeMembers } = await import('/team-atlas/fixtures.js')
+    const host = document.querySelector('main')
+    const panel = document.createElement('div')
+    host.replaceWith(panel)
+    panel.style.height = '100dvh'
+    const root = ReactDOM.createRoot(panel)
+    const view = {}
+    window.renderAtlasBoard = (count, nested, stale = false) => {
+      const members = makeMembers(count, 'mixed', 'zh', nested)
+      if (nested) members.push({ id: 'unconfirmed', name: '未确认成员', status: 'unknown', external: true })
+      root.render(React.createElement(Board, {
+        members, tasks: [], shared: false, stale, partial: nested, entering: false, motion: true,
+        locale: 'zh', view, openMember: id => { panel.dataset.opened = id },
+      }))
+    }
+    window.renderAtlasBoard(5, false)
+  })
+  const stage = board.locator('[data-lumina-atlas] .stage')
+  await stage.locator('[data-node="repo-map"]').waitFor()
+  await page.waitForFunction(() => document.querySelector('.stage').hasAttribute('data-lm-playing'))
+  assert.equal(await stage.getAttribute('data-layout'), 'fan')
+  const fanHeight = (await stage.boundingBox()).height
+  await page.evaluate(() => window.renderAtlasBoard(20, false))
+  await page.waitForFunction(() => document.querySelector('.stage').dataset.shifting === 'layout')
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  assert.equal((await stage.boundingBox()).height, fanHeight)
+  assert.equal(await stage.getAttribute('data-shifting'), 'layout')
+  await page.evaluate(() => window.renderAtlasBoard(150, true))
+  await page.waitForFunction(() => document.querySelector('.stage').dataset.layout === 'tree')
+  await page.waitForFunction(() => !document.querySelector('.stage').hasAttribute('data-shifting'))
+  assert.equal(await stage.locator('[data-node]').count(), 152)
+  assert.equal(await stage.locator('[data-node="file-cache"]').getAttribute('data-parent'), 'vendor-scan')
+  assert.equal(await stage.locator('[data-link="unconfirmed"]').count(), 0)
+  await board.getByRole('button', { name: '查找成员', exact: true }).click()
+  const query = board.getByRole('searchbox')
+  await query.fill('schema-check')
+  await page.waitForFunction(() => document.querySelectorAll('.lt-find-panel li').length === 2)
+  assert.equal(await board.locator('.lt-find-panel li').count(), 2)
+  await query.fill('file-cache')
+  await query.press('Enter')
+  await stage.locator('[data-node="file-cache"][aria-pressed="true"]').waitFor({state:'attached'})
+  assert.equal(await stage.locator('[data-node][aria-pressed="true"]').getAttribute('data-node'), 'file-cache')
+  assert.deepEqual(await board.locator('.lt-lineage button').allTextContents(), ['主 Agent', 'repo-map', 'vendor-scan'])
+  await board.getByRole('button', { name: '打开会话 · file-cache' }).click()
+  assert.equal(await board.evaluate(el => el.parentElement.dataset.opened), 'file-cache')
+  await page.evaluate(() => window.renderAtlasBoard(150, true, true))
+  await board.getByText('同步中断 · 上次同步结果', { exact: true }).waitFor()
+  assert.equal(await stage.getAttribute('data-lm-playing'), null)
+  assert.equal(await board.locator('.lt-profile .lt-link').count(), 0)
+  console.log('Client board graph passed: live roster changes, hierarchy, name collisions and stale navigation')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 $$('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);if(el.ariaLabel) el.title=el.ariaLabel})
 
-const stages=['等待审批','已批准访问','接口完成','前端认领','接口重开','断开连接','已拒绝访问']
+const stages=['等待审批','已批准访问','接口完成','前端认领','接口重开','断开连接','已拒绝访问','暂无共享任务','首项任务到达']
 const people=['主 Agent','接口开发','前端开发','测试','代码审查']
 const autoCopy={
   manual:'点击会话标题旁的「团队」时打开。',
@@ -22,6 +22,7 @@ const state={
   auto:'smart',review:null,dismissed:false,seen:false
 }
 const root=$('#app')
+if(location.hash==='#empty')Object.assign(state,{stage:7,ask:false,map:'tasks'})
 const sessionTree = SessionRows.mount($('.history'), [
   {name:'report-center',sessions:[
     {id:'report',name:'实现报表导出',time:'刚刚'},
@@ -62,10 +63,11 @@ const statuses={
 // Descriptions are assignment text, not progress reports.
 const memberIds=['lead','api','web','qa','review']
 function sampleTasks(){
+  if(state.stage===7)return []
   const completed=state.stage===2||state.stage===3
-  const claimed=state.stage>=3
+  const claimed=state.stage===3||state.stage===4
   const reopened=state.stage===4
-  return [
+  const records=[
     {id:'task-1',subject:'定义导出接口',description:'约定日期范围、CSV 字段和无权限时的返回格式。',
       ownerId:reopened?undefined:'api',status:reopened?'pending':completed?'completed':'in_progress',ready:reopened,blockedBy:[]},
     {id:'task-2',subject:'联调下载入口',description:'在报表页接入导出按钮，处理加载中和下载失败的状态。',
@@ -75,6 +77,7 @@ function sampleTasks(){
     {id:'task-4',subject:'准备测试数据',description:'准备正常、空结果和跨月三组报表样本。',
       ownerId:'qa',status:'completed',ready:false,blockedBy:[]}
   ]
+  return state.stage===8?records.slice(0,1):records
 }
 function tasks(){
   const records=sampleTasks().filter(t=>t.status!=='deleted')
@@ -103,7 +106,7 @@ function plain(value){
 }
 function members(){
   return people.slice(0,state.review?5:4).map((title,id)=>({
-    title,status:[state.ask?'pending':'running',state.stage<2?'running':'idle',state.stage>=3?'running':'idle','done',state.review][id],
+    title,status:[state.ask?'pending':'running',(state.stage<2||state.stage===8)?'running':'idle',state.stage>=3&&state.stage<=4?'running':'idle',state.stage>=7?'idle':'done',state.review][id],
     detail:['协调报表导出，核对测试环境的访问范围。','负责报表导出接口和字段权限。','负责报表筛选区的导出入口。','准备测试样本，核对导出内容。','检查报表导出改动和权限边界。'][id]
   }))
 }
@@ -238,7 +241,7 @@ function family(){
     ${children.some(live)?silkLight():''}${links}</svg>${nodes}`
 }
 function dependency(list){
-  const x=[17,50,83,50],y=[40,40,40,76]
+  const x=list.length===1?[50]:[17,50,83,50],y=list.length===1?[50]:[40,40,40,76]
   const arrows=[]
   const edges=list.flatMap((task,to)=>task.needs.map(from=>{
     const related=state.selection===list[from].id||state.selection===list[to].id
@@ -294,7 +297,7 @@ function listRows(list){
   const done=list.filter(t=>t.status==='done').length
   $('.task-heading h2').textContent=assigned?`${assigned.title}的任务`:'共享任务'
   $('#count').innerHTML=assigned?button('all-tasks','','查看全部','all-tasks')
-    :`已完成 ${done}/${list.length} <i style="--done:${100*done/(list.length||1)}%"></i>`
+    :!list.length?'':`已完成 ${done}/${list.length} <i style="--done:${100*done/(list.length||1)}%"></i>`
   const focus=$('#assignment')
   focus.hidden=!assigned
   focus.innerHTML=assigned?`<div class="line">${badge(assigned.status,true)}
@@ -320,6 +323,18 @@ function renderGraph(refresh=false){
   const list=tasks()
   const selected=list.find(t=>t.id===state.selection)
   if(!selected||(state.person!=null&&selected.owner!==state.person))state.selection=null
+  const empty=$('.empty-tasks')
+  const blank=state.map==='tasks'&&!list.length
+  const wasEmpty=!empty.hidden
+  $('.split').hidden=blank
+  empty.hidden=!blank||state.offline
+  if(blank){
+    diagram.replaceChildren()
+    $('#rows').replaceChildren()
+    if(!empty.hidden&&!wasEmpty)animate(empty.querySelector('img'),{opacity:[0,1],transform:['translateY(8px) scale(.96)','none']},360)
+    return
+  }
+  if(wasEmpty&&state.map==='tasks')animate(diagram,{opacity:[0,1],transform:['translateY(6px)','none']},240)
   if(state.map==='people'){
     // Selecting a row must not restart the light travelling to a member.
     if(refresh||!diagram.querySelector('.node'))diagram.innerHTML=family()
@@ -359,7 +374,7 @@ function renderMember(){
   if(!active)return
   const item=members()[i]
   const text=['','正在核对日期范围和导出字段，权限校验会沿用报表查询逻辑。','下载入口会放在筛选栏右侧，接入前先核对接口。','正常、空结果和跨月三组测试数据都准备好了。',state.review==='running'?'正在检查导出接口的权限校验。':'已加入团队，等待审查安排。'][i]
-  const report=i===1&&state.stage>=2?'已提交导出接口定义，字段清单和错误码已同步。':i===2&&state.stage>=3?'已认领下载入口联调，正在接入导出按钮。':text
+  const report=i===1&&state.stage>=2&&state.stage<=4?'已提交导出接口定义，字段清单和错误码已同步。':i===2&&state.stage>=3&&state.stage<=4?'已认领下载入口联调，正在接入导出按钮。':text
   $('#member-page').innerHTML=`
     <button class="back" data-do="team">${icon('left')}返回团队</button>
     <div class="line">${roleMark(i)} <h2>${item.title}</h2> ${badge(item.status,true)}</div>
@@ -385,6 +400,8 @@ function renderScenario(){
     '前端开发已认领下载入口联调。完成后就能验证导出结果。','接口任务已重开。前端仍在联调，需要核对接口变化。'
   ][state.stage]
   if(!state.ask&&state.stage===0)$('#message').textContent='已拒绝访问测试环境。接口开发仍在进行，导出字段的权限范围还需确认。'
+  if(state.stage===7)$('#message').textContent='团队成员已就位，暂时还没有共享任务。'
+  if(state.stage===8)$('#message').textContent='已创建第一项共享任务，由接口开发负责定义导出接口。'
   refreshRoster()
   root.classList.toggle('attention',state.ask&&!state.offline)
   renderGraph(true)
@@ -626,6 +643,11 @@ function reviewEvent(kind){
 }
 function example(i){
   finishMotion()
+  if(i>=7){
+    Object.assign(state,{map:'tasks',person:null,showMember:false,closed:false})
+    showWorkspace()
+    $('#team-page').scrollTop=0
+  }
   state.offline=i===5
   if(!state.offline){
     state.ask=i===0

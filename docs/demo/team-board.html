@@ -70,11 +70,12 @@
   }
   const app = ReactDOM.createRoot(document.querySelector('main'))
   const reduced = matchMedia(REDUCE_MOTION_QUERY)
-  const view = {}
+  const empty = new URLSearchParams(location.search).has('empty')
+  const view = { dependencies: empty }
   function render() {
     app.render(React.createElement(Board, {
       members, rootTitle, view, openMember, goToRoot: () => openMember('lead'),
-      tasks: [], shared: false, stale: false, partial: false, entering: false,
+      tasks: [], shared: empty, stale: false, partial: false, entering: false,
       motion: !reduced.matches, locale: zh ? 'zh' : 'en',
     }))
   }

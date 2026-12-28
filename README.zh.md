@@ -17,14 +17,14 @@
 
 ## 看清每个 Agent 在忙什么
 
-四位成员一起做报表导出。文档已写完，回归测试还在跑。选中「回归测试」，就能单独查看它的分工。
+一起做报表导出的子 Agent 从 4 个增加到 20 个，光带随之展开成协作图谱。想知道谁把回归测试交给了谁？搜成员名或分工，选中成员就能沿着分支往回看。
 
 <p align="center">
   <picture>
     <source media="(max-width: 480px) and (prefers-reduced-motion: no-preference)" srcset="assets/readme/team-mobile-zh-CN.gif">
     <source media="(max-width: 480px)" srcset="assets/readme/team-mobile-zh-CN.webp">
     <source media="(prefers-reduced-motion: no-preference)" srcset="assets/readme/team-zh-CN.gif">
-    <img src="assets/readme/team-zh-CN.webp" width="620" alt="团队工作区示例。主 Agent 正在协调接口开发、前端开发和回归测试，文档编写已结束。">
+    <img src="assets/readme/team-zh-CN.webp" width="620" alt="团队协作图谱展示 20 个子 Agent 的分工和多级委派关系。">
   </picture>
 </p>
 
@@ -69,6 +69,7 @@ node tools/serve-motion.mjs
 服务启动后，打开下面的页面。
 
 - [团队工作区](http://127.0.0.1:8766/team-board.html) · 选中「回归测试」，点 ↗ 查看示例会话，点「查看全部」恢复全员视图。
+- [多级委派](http://127.0.0.1:8766/team-atlas.html?count=20&nested=1) · 搜索成员，沿分支查看委派路径。
 - [会话侧栏](http://127.0.0.1:8766/sidebar-motion.html) · 切换会话状态，折叠工作区查看汇总。
 - [新会话光绸](http://127.0.0.1:8766/silk-ribbon.html?focus=1) · 点击输入框内外，对比聚焦和失焦的效果。
 

@@ -101,7 +101,7 @@ ${team} [data-lm-badge][data-lm-tone=lead] [data-lm-mark] { border-radius: 50%; 
 ${team} [data-lm-badge][data-lm-tone=lead] [data-lm-mark]::before { content: none; }
 ${graph} [data-lm-parent] { left: 17.5%; }
 ${graph} [data-lm-alone] [data-lm-parent] { translate: 32.5cqw 0; }
-${graph} [data-lm-root] { --lm-icon: var(--lm-hub); }
+${graph} [data-lm-root] { --lm-icon: var(--diameter, var(--lm-hub)); }
 ${team} [data-lm-tone=lead] {
   --lm-tone: var(--lm-logo);
   --lumina-hi: var(--lm-white); --lumina-brand: var(--lm-logo);

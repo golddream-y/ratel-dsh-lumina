@@ -1,3 +1,5 @@
+import { atlasStyle } from './atlas/style.ts'
+
 /** All layout breakpoints refer to the actual tab, including detached windows. */
 export const boardStyle = `
 :is([data-lumina-team], [data-lumina-team-empty]) [data-lt-signature] {
@@ -54,6 +56,38 @@ export const boardStyle = `
   & .lt-toggle button[aria-pressed=true] { background: var(--lt-bg); color: var(--lt-fg); font-weight: 550; box-shadow: 0 1px 4px var(--lt-line); }
   & .lt-warning { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--lt-muted); }
   & [data-team-graph] { container: lumina-graph / inline-size; min-width: 0; padding-block: 10px; }
+  & [data-lumina-atlas] {
+    --ink: var(--lt-fg); --muted: var(--lt-muted); --paper: var(--lt-bg);
+    --blue: var(--lt-blue); --tint: var(--lt-tint); --line: var(--lt-line);
+    --glass: color-mix(in srgb, var(--lt-bg) 92%, transparent);
+    --shadow: 0 4px 16px var(--lt-line);
+    --orbit: color-mix(in srgb, var(--lt-blue) 12%, transparent);
+    --green: var(--lt-success); --red: var(--dsw-alias-state-danger-label, var(--lm-coral));
+    --faint: var(--lt-muted);
+    height: clamp(290px, 57vh, 545px);
+    border-radius: 16px;
+    background: radial-gradient(ellipse at center, var(--lt-tint), transparent 78%);
+  }
+  & .lt-find { display: flex; flex-wrap: wrap; align-items: start; margin-bottom: 4px; }
+  & .lt-find-panel {
+    flex: 1 0 100%; margin-block: 4px 7px; padding: 6px;
+    border: 1px solid var(--lt-line); border-radius: 10px; background: var(--lt-bg); font-size: 13px;
+  }
+  & .lt-find-panel input {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--lt-line); border-radius: 6px;
+    font: inherit; background: var(--lt-tint); color: var(--lt-fg);
+  }
+  & .lt-find-panel ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 170px; overflow: auto; }
+  & .lt-find-panel li button { width: 100%; min-height: 36px; padding: 3px 6px; overflow-wrap: anywhere; }
+  & .lt-find-panel li button:hover { background: var(--lt-tint); }
+  & .lt-find-panel small { display: block; color: var(--lt-muted); }
+  & .lt-find-panel [data-lm-badge] { --lm-icon: 22px; }
+  & .lt-lineage {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px;
+    padding-block: 6px; font-size: 12px; color: var(--lt-muted); overflow-wrap: anywhere;
+  }
+  & .lt-lineage button { min-height: 22px; font-size: inherit; color: var(--lt-blue); overflow-wrap: anywhere; }
+  & .lt-lineage button::after { content: "›"; color: var(--lt-muted); }
   & .lt-heading { min-height: 51px; border-bottom: 1px solid var(--lt-line); margin-top: 12px; }
   & h2 { font-size: 16px; font-weight: 600; min-width: 0; }
   & .lt-heading > span { display: inline-flex; align-items: center; flex: none; gap: 10px; font-size: 12px; color: var(--lt-muted); font-variant-numeric: tabular-nums; }
@@ -72,6 +106,21 @@ export const boardStyle = `
   & .lt-assignment [data-lm-badge] { --lm-icon: 25px; }
   & .lt-assignment p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
   & .lt-note { padding: 20px 0; text-align: center; font-size: 13px; color: var(--lt-muted); }
+  &:has(> .lt-empty-tasks) {
+    min-height: 100%; display: flex; flex-direction: column;
+    padding-bottom: clamp(10px, 100vh - 405px, var(--lt-clearance));
+  }
+  & .lt-empty-tasks {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-block: 18px clamp(12px, 6vh, 80px); text-align: center;
+  }
+  & .lt-empty-tasks img {
+    width: min(70%, 310px, 54vh); height: auto; pointer-events: none; user-select: none;
+  }
+  & .lt-empty-tasks h2 { margin-top: 18px; font-size: 17px; }
+  & .lt-empty-tasks p {
+    margin-top: 6px; max-width: 23em; color: var(--lt-muted); font-size: 13px; line-height: 1.65; text-wrap: balance;
+  }
   & .lt-profile { min-width: 0; }
   & .lt-profile ul { margin: 0; padding: 0; list-style: none; }
   & .lt-profile li { display: flex; align-items: center; gap: 12px; }
@@ -175,4 +224,4 @@ export const boardStyle = `
   [data-lumina-team] .lt-body h1:has(span + span) span:first-child { display: none; }
   [data-lumina-team] .lt-body h1 span + span { display: inline; }
 }
-`
+` + atlasStyle

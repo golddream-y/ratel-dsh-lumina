@@ -17,14 +17,14 @@ Available on desktop, web and PWA. The demos use Lumina’s components with samp
 
 ## See what each agent is working on
 
-Four teammates are building a CSV export. The docs are ready, but regression tests are still running. Select **QA** to focus on that assignment.
+As the CSV export team grows from 4 to 20 subagents, the ribbons spread out into a map. To find out who assigned the regression tests, search by name or assignment and select a teammate to trace the work back up the branch.
 
 <p align="center">
   <picture>
     <source media="(max-width: 480px) and (prefers-reduced-motion: no-preference)" srcset="assets/readme/team-mobile-en.gif">
     <source media="(max-width: 480px)" srcset="assets/readme/team-mobile-en.webp">
     <source media="(prefers-reduced-motion: no-preference)" srcset="assets/readme/team-en.gif">
-    <img src="assets/readme/team-en.webp" width="620" alt="The lead agent is coordinating API, UI and QA work. The docs agent has finished its turn.">
+    <img src="assets/readme/team-en.webp" width="620" alt="A team map showing how work flows through several levels of delegation across 20 subagents.">
   </picture>
 </p>
 
@@ -69,6 +69,7 @@ node tools/serve-motion.mjs
 Once the server starts, open any of these pages. The sidebar and new chat demos have Chinese controls.
 
 - [Team workspace](http://127.0.0.1:8766/team-board.html?lang=en) · Select **QA**, use ↗ to open a sample chat, then select **View all** to see the whole team again.
+- [Team map](http://127.0.0.1:8766/team-atlas.html?count=20&nested=1&lang=en) · Find a member and trace the chain of delegation.
 - [Session sidebar](http://127.0.0.1:8766/sidebar-motion.html) · Change a session’s status or collapse a workspace to see its summary.
 - [New chat](http://127.0.0.1:8766/silk-ribbon.html?focus=1) · Click inside and outside the composer to see how the ribbon responds.
 
