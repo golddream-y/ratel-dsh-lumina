@@ -1,15 +1,135 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><style>
-html{font:17px system-ui;color:#263349;background:#f7f8fc;--dsw-alias-label-primary:#263349;--dsw-alias-label-tertiary:#778398;--dsw-alias-brand-primary-new-colorprimary-new-color:#4176e6;--dsw-alias-bg-layer-1:white}body{width:840px;margin:44px auto}h1{font-size:22px}small{color:#778398}#chat{height:260px;padding-top:125px;box-sizing:border-box}.row{display:flex;justify-content:flex-end}.bubble{max-width:500px;border-radius:18px;background:#eaf0fe;padding:17px 20px;line-height:1.8}.bubble span{white-space:pre-wrap}[data-composer-card]{position:relative;border:1px solid #ddd;border-radius:24px;padding:22px;background:white}[data-composer-input]{min-height:65px;outline:0;line-height:1.8}footer{display:flex;justify-content:space-between}button{border:0;width:40px;height:40px;border-radius:50%;font:23px system-ui}#send{background:#b6c9fa;color:white}p{font-size:13px;color:#778398}
-</style><body><h1>发送反馈 · 两圈水纹</h1><small>实际插件构建 / 受控页面，非真实客户端录屏</small><div id="chat" data-conversation-content data-conversation-region="chat" data-conversation-session="one"></div><div data-composer-card><div data-composer-input contenteditable="true">整段文字汇聚成水滴，抵达后保持排版完整展开。</div><footer><button>＋</button><button id="send">↑</button></footer></div><p>点击发送或按 Enter；Shift+Enter 换行。原型仅在本地显示消息。<a href="?mode=off">仅水纹</a> · <a href="?mode=liquid">水纹与水滴</a></p><script>
-const mode=new URLSearchParams(location.search).get('mode')==='off'?'off':'liquid';
-localStorage.setItem('ratel-lumina/settings/v1',JSON.stringify({version:1,effects:{brand:false,composerGlow:false,composerRibbon:false,caret:false,press:true,typeWave:false,hero:false,panelMotion:false,groupMotion:false,sessionActivity:false,sendTransition:mode}}));
-window.face=value=>{const ls=new Set();return{getSnapshot:()=>value,subscribe:fn=>{ls.add(fn);return()=>ls.delete(fn)},set:next=>{value=next;ls.forEach(fn=>fn())}}};
-window.current=face({key:'one'});window.session=face({pendingSubmissions:[]});window.chat=face({order:[],nodes:new Map()});window.cleanups=[];window.__ModuleLoader__={load:r=>window.registration=r};
-let serial=0;
-const submit=()=>{const input=document.querySelector('[contenteditable]'),text=input.innerText;if(!text.trim())return;const requestId='request-'+(++serial),nodeId='node-'+serial;session.set({pendingSubmissions:[{requestId,placement:'transcript',text,time:Date.now()}]});input.textContent='';const row=document.createElement('div');row.className='row';row.dataset.chatNodeKey=nodeId;const bubble=document.createElement('div');bubble.className='bubble';const span=document.createElement('span');span.textContent=text;bubble.append(span);row.append(bubble);document.querySelector('#chat').replaceChildren(row);chat.set({order:[nodeId],nodes:new Map([[nodeId,{data:{source:{kind:'user',rpcId:requestId}}}]])})};
-document.querySelector('#send').onclick=submit;document.querySelector('[contenteditable]').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit()}};
-</script><script src="/__lumina/react.js"></script><script src="/__lumina/client.js"></script><script>
-const plugin=registration.factory(s=>s==='react'?React:{jsx:(t,p)=>React.createElement(t,p),jsxs:(t,p)=>React.createElement(t,p),Fragment:React.Fragment});
-plugin.apply({sessions:{binding:()=>({session})},uiSession:{current},uiConversation:{binding:()=>({target:()=>chat})},slots:{register:()=>()=>{},inject:()=>()=>{}},locale:{register:()=>()=>{},bind:()=>k=>k},effect:fn=>cleanups.push(fn())});
-addEventListener('pagehide',()=>cleanups.forEach(fn=>fn?.()));
-</script></html>
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Lumina · 发送反馈</title>
+<style>
+  :root {
+    font: 15px/1.65 system-ui, sans-serif; color: #202735; background: #fafbfd;
+    --dsw-alias-label-primary: #263349; --dsw-alias-label-tertiary: #778398;
+    --dsw-alias-brand-primary-new-colorprimary-new-color: #4176e6;
+    --dsw-alias-bg-layer-1: white; --accent: #3b6ef2; --soft: #ecf2ff;
+  }
+  * { box-sizing: border-box }
+  body { max-width: 800px; margin: 7vh auto; padding: 0 22px }
+  body[data-dsh-claude-style] {
+    --accent: #bd593b; --soft: #f7f2ef; --dsw-alias-state-business-primary: #ca6748;
+  }
+  h1 { font-size: 23px; letter-spacing: -.03em; margin: 0 }
+  header, footer, nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+  header, footer { justify-content: space-between }
+  button, a { font: inherit; font-size: 13px; border: 0; color: var(--accent); cursor: pointer; text-decoration: none }
+  nav { padding: 4px; gap: 1px; background: #eff1f5; border-radius: 12px }
+  nav a { color: #5e6776; padding: 4px 11px; border-radius: 9px }
+  nav a[aria-current] { color: #202735; font-weight: 600; background: white; box-shadow: 0 1px 4px #0f172a13 }
+  #chat { height: clamp(215px, 40vh, 338px); padding: 44px 6px 12px; overflow-y: auto }
+  .row { display: flex; justify-content: flex-end }
+  .bubble { border-radius: 19px; background: var(--soft); padding: 11px 17px; max-width: 78%; overflow-wrap: anywhere }
+  .bubble span { white-space: pre-wrap }
+  [data-composer-card] { position: relative; border: 1px solid #dde2e9; border-radius: 22px; padding: 18px; background: white; box-shadow: 0 8px 24px #26334908 }
+  [data-composer-input] { min-height: 58px; outline: 0; white-space: pre-wrap; max-height: 130px; overflow: auto }
+  [data-composer-input]:empty::before { content: attr(data-placeholder); color: #a1a9b6; pointer-events: none }
+  #send { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: white }
+  #send:disabled { opacity: .45; cursor: default }
+  #refill { background: none; padding: 4px }
+  p { font-size: 13px; color: #697486; margin: 16px 0 }
+</style>
+<body>
+<header>
+  <h1>发送反馈</h1>
+  <nav aria-label="转场模式">
+    <a href="?mode=flow">弧光与流光</a>
+    <a href="?mode=off">仅按钮</a>
+    <a href="?mode=liquid">弧光与水滴</a>
+  </nav>
+</header>
+<main>
+  <div id="chat" data-conversation-content data-conversation-region="chat" data-conversation-session="one"></div>
+  <div data-composer-card>
+    <div data-composer-input contenteditable="true" role="textbox" aria-label="消息" data-placeholder="输入消息，或再次填入示例"></div>
+    <footer>
+      <button id="refill">填入示例</button>
+      <button id="send" aria-label="发送消息">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18V4m-6 6 6-6 6 6"/></svg>
+      </button>
+    </footer>
+  </div>
+</main>
+<p>按 Enter 发送，Shift + Enter 换行。使用本地插件构建，消息只在此页显示。</p>
+<a id="palette"></a>　<a href="flow-study.html">慢放与逐帧查看 ↗</a>
+<script>
+const query = new URLSearchParams(location.search)
+const mode = ['off', 'liquid'].includes(query.get('mode')) ? query.get('mode') : 'flow'
+const themed = query.get('theme') === 'claude'
+if (themed) document.body.dataset.dshClaudeStyle = ''
+for (const link of document.querySelectorAll('nav a')) {
+  if (link.search === '?mode=' + mode) link.setAttribute('aria-current', 'page')
+  if (themed) link.href += '&theme=claude'
+}
+const palette = document.querySelector('#palette')
+palette.textContent = themed ? '切回默认配色' : '预览 Claude Style 配色'
+palette.href = '?mode=' + mode + (themed ? '' : '&theme=claude')
+const input = document.querySelector('[data-composer-input]')
+const send = document.querySelector('#send')
+const sync = () => { send.disabled = !input.innerText.trim() }
+const refill = () => {
+  input.textContent = '让开发，变得更有趣。'
+  sync()
+}
+document.querySelector('#refill').onclick = refill
+input.oninput = sync
+refill()
+const face = value => {
+  const listeners = new Set()
+  return {
+    getSnapshot: () => value,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+    set(next) { value = next; listeners.forEach(fn => fn()) },
+  }
+}
+const current = face({key: 'one'}), session = face({pendingSubmissions: []})
+const transcript = face({order: [], nodes: new Map()}), cleanups = []
+window.__ModuleLoader__ = {load: r => window.registration = r}
+let serial = 0
+function submit() {
+  const text = input.innerText
+  if (!text.trim()) return
+  const requestId = 'request-' + ++serial, nodeId = 'node-' + serial
+  session.set({pendingSubmissions: [{requestId, placement: 'transcript', text, time: Date.now()}]})
+  input.textContent = ''
+  sync()
+  const row = document.createElement('div'), bubble = document.createElement('div'), span = document.createElement('span')
+  row.className = 'row'
+  row.dataset.chatNodeKey = nodeId
+  bubble.className = 'bubble'
+  span.textContent = text
+  bubble.append(span)
+  row.append(bubble)
+  document.querySelector('#chat').replaceChildren(row)
+  transcript.set({order: [nodeId], nodes: new Map([[nodeId, {data: {source: {kind: 'user', rpcId: requestId}}}]])})
+}
+send.onclick = submit
+input.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit() }
+}
+</script>
+<script src="/__lumina/react.js"></script>
+<script src="/__lumina/client.js"></script>
+<script>
+const plugin = registration.factory(s => s === 'react' ? React : {jsx: (t,p) => React.createElement(t,p), jsxs: (t,p) => React.createElement(t,p), Fragment: React.Fragment})
+const key = 'ratel-lumina/settings/v1', previous = localStorage.getItem(key)
+try {
+  localStorage.setItem(key, JSON.stringify({version: 1, effects: {brand: false, composerGlow: false, composerRibbon: false, caret: false, press: true, typeWave: false, hero: false, panelMotion: false, groupMotion: false, sessionActivity: false, sendTransition: mode}}))
+  plugin.apply({
+    sessions: {binding: () => ({session})}, uiSession: {current}, uiConversation: {binding: () => ({target: () => transcript})},
+    slots: {register: () => () => {}, inject: () => () => {}}, locale: {register: () => () => {}, bind: () => k => k},
+    effect: fn => cleanups.push(fn()),
+  })
+} finally {
+  if (previous === null) localStorage.removeItem(key)
+  else localStorage.setItem(key, previous)
+}
+addEventListener('pagehide', () => cleanups.forEach(fn => fn?.()))
+</script>
+</body></html>

@@ -27,6 +27,81 @@ beforeEach(() => {
 })
 afterEach(()=>{dispose();dispose=()=>{};vi.restoreAllMocks();vi.unstubAllGlobals();document.body.innerHTML='';Object.defineProperty(document,'hidden',{configurable:true,value:false})})
 
+it('reveals the themed home without focus, holds one idle frame and resumes in place', async () => {
+  const gpu = { ...renderer(), refreshPalette: vi.fn(() => false) }
+  const input = document.querySelector('input')!
+  input.blur()
+  fixture.create.mockResolvedValue(gpu)
+  dispose = installComposerRibbon(true)
+  await settle()
+  const canvas = document.querySelector<HTMLCanvasElement>('.lumina-composer-ribbon')!
+  expect(canvas.style.opacity).toBe('0.72')
+  expect(document.activeElement).not.toBe(input)
+  const tick = (now: number) => {
+    const batch = [...fixture.pending.values()]
+    fixture.pending.clear()
+    batch.forEach(fn => fn(now))
+  }
+  for (let i = 1; i <= 45; i++) tick(i * 50)
+  const time = gpu.render.mock.lastCall![3]
+  expect(time).toBeGreaterThan(0)
+  expect(fixture.pending.size).toBe(0)
+  document.body.append(document.createElement('span'))
+  await settle()
+  expect(fixture.pending.size).toBe(0)
+  gpu.refreshPalette.mockReturnValueOnce(true)
+  window.dispatchEvent(new Event('resize'))
+  await settle()
+  expect(fixture.pending.size).toBe(1)
+  tick(2500)
+  expect(fixture.pending.size).toBe(0)
+  input.focus()
+  await settle()
+  expect(canvas.style.opacity).toBe('1')
+  tick(3000)
+  expect(gpu.render.mock.lastCall![3]).toBe(time)
+  tick(3050)
+  expect(gpu.render.mock.lastCall![3]).toBeGreaterThan(time)
+  input.blur()
+  await settle()
+  tick(3100)
+  expect(fixture.pending.size).toBe(0)
+  expect(canvas.style.opacity).toBe('0.72')
+  expect(fixture.create).toHaveBeenCalledTimes(1)
+  fixture.scene = null
+  window.dispatchEvent(new Event('resize'))
+  await settle()
+  expect(gpu.dispose).toHaveBeenCalledTimes(1)
+  expect(canvas.isConnected).toBe(false)
+})
+
+it('switches the material with the appearance and does not read its palette from the draw loop', async () => {
+  const silk = { ...renderer(), refreshPalette: vi.fn() }
+  fixture.create.mockResolvedValueOnce(silk).mockResolvedValueOnce(renderer())
+  dispose = installComposerRibbon(true)
+  await settle()
+  expect(fixture.create).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), expect.any(Function), true)
+  expect(silk.refreshPalette).toHaveBeenCalled()
+  silk.refreshPalette.mockClear()
+  for (const now of [100, 133, 166]) {
+    const tick = [...fixture.pending.values()]
+    fixture.pending.clear()
+    tick.forEach(fn => fn(now))
+  }
+  expect(silk.render).toHaveBeenCalledTimes(3)
+  expect(silk.refreshPalette).not.toHaveBeenCalled()
+  document.body.dataset.dshClaudePalette = 'paper'
+  await settle()
+  expect(silk.refreshPalette).toHaveBeenCalledTimes(1)
+  dispose()
+  delete document.body.dataset.dshClaudePalette
+  dispose = installComposerRibbon()
+  await settle()
+  expect(silk.dispose).toHaveBeenCalledTimes(1)
+  expect(fixture.pending.size).toBe(1)
+  expect(fixture.create).toHaveBeenLastCalledWith(expect.any(HTMLCanvasElement), expect.any(Function), false)
+})
+
 it('pauses and resumes a focused ribbon without replacing its healthy GPU device',async()=>{
   const gpu=renderer();fixture.create.mockResolvedValue(gpu);dispose=installComposerRibbon();await settle()
   expect(fixture.pending.size).toBe(1)

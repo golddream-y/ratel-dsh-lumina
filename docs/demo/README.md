@@ -9,16 +9,18 @@
 | 入口 | 评审内容 | 源码 |
 | --- | --- | --- |
 | [团队协作](http://127.0.0.1:8766/coordination.html#team) | 默认打开。成员关系用图谱展示委派、等待和回传。任务依赖展示空状态和共享任务 | [协作演示](coordination/main.jsx) |
+| [新会话与发送](http://127.0.0.1:8766/coordination.html#send) | 在 Claude Style 和 DSH 默认外观之间切换，试用页面光绸、发送流光和按钮弧光 | [发送演示](coordination/SendPreview.jsx) |
 | [思考动效](http://127.0.0.1:8766/coordination.html#thinking) | 在 DSH 默认与 Claude Style 示意外观中对比心流和凝光 | [思考动效](coordination/main.jsx) |
 
 - 在「团队协作 → 成员关系」切换 3、4、5、20、50、150 个子 Agent，或逐个调整人数。用「两级委派」查看子 Agent 再派发，搜索姓名或分工，在结果中定位成员并聚焦分支。成员详情下方可以沿委派路径回看对应节点。
 - 点「模拟回应」观察解除阻塞和结果回传，或播放全程。权限请求和回传事件为示例。需要检查高密度布局时，可直达 [20 人两级委派](http://127.0.0.1:8766/coordination.html?count=20&nested=1#team)。
 - 在「团队协作 → 任务依赖」打开「演示场景」，对比「暂无共享任务」和「首项任务到达」。用「接口完成」查看解除依赖后的变化。
+- 在「新会话与发送」先看 Claude Style 的暖色光绸，点输入框让它持续流动。切到 DSH 默认后，聚焦输入框查看蓝红玻璃光绸。按回车或点击发送，随后可填入示例继续发送，或点「新会话」重看首发。选择「仅按钮」可单独对比弧光。示例只在本页运行，动效使用客户端源码。默认光绸需要 WebGPU，Claude Style 光绸需要 WebGL 2。
 - 在「思考动效」优先查看对话中的实际大小，放大图用于检查材质。
 
 ### 后续怎么维护
 
-- 日常评审更新同一份主原型，沿用原地址。用 `node tools/build-team-atlas.mjs --coordination` 生成离线单页。旧方案源码归入 `archive/`，旧预览可从历史版本打开。
+- 日常评审更新同一份主原型，沿用原地址。用 `node tools/build-team-atlas.mjs --coordination` 生成离线单页，随后运行 `node tools/verify-coordination-send.mjs` 检查新会话与发送。可用 `LUMINA_PLAYWRIGHT_PATH` 指定已有的 Playwright 路径，用 `LUMINA_COORDINATION_URL` 指向原型地址。旧方案源码归入 `archive/`，旧预览可从历史版本打开。
 - [独立图谱早期稿](http://127.0.0.1:8766/archive/team-atlas.html)保留窄栏、状态压力和布局回归场景。可运行 `node tools/verify-team-atlas.mjs` 检查。开发时也可独立打开[团队工作区示例](http://127.0.0.1:8766/team-workspace.html)，对照自动展开和成员新增。
 
 ## README 团队工作区
@@ -71,9 +73,9 @@
 
 ## 发送反馈
 
-[两圈水纹](http://127.0.0.1:8766/send-feedback.html)使用实际 bundle，提供水滴开关对照，可点击发送或 Enter 提交，Shift+Enter 换行。消息仅在本地 fixture 中显示，不发送请求。
+[按钮与流光](http://127.0.0.1:8766/send-feedback.html)使用实际 bundle，提供仅按钮、水滴、流光和主题配色对照，可点击发送或 Enter 提交，Shift+Enter 换行。消息仅在本地 fixture 中显示，不发送请求。
 
-缩放回归：启动本地服务后执行 `node tools/verify-viewport-scale.mjs`，可通过 `LUMINA_PLAYWRIGHT_PATH` 指定已有 Playwright 路径。脚本用实际 bundle 检查 html/body 的 67%–150% 连续比例变化、GPU 裁切对齐、顶部排除区和水纹圆心。
+缩放回归：启动本地服务后执行 `node tools/verify-viewport-scale.mjs`，可通过 `LUMINA_PLAYWRIGHT_PATH` 指定已有 Playwright 路径。脚本用实际 bundle 检查 html/body 的 67%–150% 连续比例变化、GPU 裁切对齐、顶部排除区和按钮弧光圆心。
 
 ## 水滴近景样板
 
@@ -82,7 +84,7 @@
 
 ## 流光发送
 
-[牵出与收尽](http://127.0.0.1:8766/flow-study.html)共用正式 flow renderer，提供实际尺寸、慢放、重播、时间拖动与深浅底对照，不发送请求。默认模式为流光，已有保存的模式选择保持不变。正常档600 ms；验证脚本 `node tools/verify-flow.mjs` 使用实际 bundle 核对流动、消息交接和清理。
+[从输入到消息](http://127.0.0.1:8766/flow-study.html)共用正式 flow renderer，提供实际尺寸、慢放、重播、时间拖动与深浅底对照，不发送请求。默认模式为流光，已有保存的模式选择保持不变。正常档600 ms；验证脚本 `node tools/verify-flow.mjs` 使用实际 bundle 核对流动、消息交接和清理。
 
 
 首次发送回归：`node tools/verify-first-send.mjs` 检查居中输入框归位、文字同步、重新挂载和取消恢复。可用 `LUMINA_EVIDENCE_DIR` 指向 `.local/diagnostics/`，诊断输出不入库。普通静态发送预览不代表已覆盖首次布局迁移。

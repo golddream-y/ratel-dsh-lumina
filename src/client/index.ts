@@ -179,15 +179,15 @@ function installEffects(
         thinking: () => installThinking(config.thinking, appearance.themed),
         brand: () => installBrand(ctx, config.brandMark),
         composerGlow: () => installComposer(appearance.themed),
-        composerRibbon: () => installComposerRibbon(),
+        composerRibbon: () => installComposerRibbon(appearance.themed),
         caret: () => installCaret(),
         sendTransition: () => {
           const mode = config.effects.sendTransition
-          transfer = installSendTransfer(ctx, mode === 'off' ? 'dissolve' : mode, config.intensity)
+          transfer = installSendTransfer(ctx, mode === 'off' ? 'dissolve' : mode, config.intensity, appearance.themed)
           return () => transfer?.dispose()
         },
         typeWave: () => installTypeWave(document, config.intensity),
-        press: () => installPress(streaming, config.intensity, ctx),
+        press: () => installPress(streaming, config.intensity, ctx, appearance.themed),
         hero: () => installHero(ctx),
         sessionActivity: () => appearance.titleShimmer ? undefined : installSessionActivity(ctx),
         sessionAwareness: () => installSessionAwareness(status, config.effects.sessionActivity, ctx.locale),

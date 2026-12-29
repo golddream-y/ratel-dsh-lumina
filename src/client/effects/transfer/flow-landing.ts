@@ -11,8 +11,9 @@ export function flowLandingPoint(element:HTMLElement,from:Point,visible?:{left:n
   const cx=(rect.left+rect.right)/2,cy=(rect.top+rect.bottom)/2
   const inset=Math.min(18,(rect.right-rect.left)*.15)
   const height=rect.bottom-rect.top
-  if(from.y>rect.bottom)return{x:from.x<cx?rect.left+inset:rect.right-inset,y:rect.bottom-1}
-  if(from.y<rect.top)return{x:from.x<cx?rect.left+inset:rect.right-inset,y:rect.top+1}
+  const x=Math.max(rect.left+inset,Math.min(rect.right-inset,from.x))
+  if(from.y>rect.bottom)return{x,y:rect.bottom-1}
+  if(from.y<rect.top)return{x,y:rect.top+1}
   return{x:from.x<cx?rect.left+1:rect.right-1,y:Math.max(rect.top+Math.min(12,height/2),Math.min(rect.bottom-Math.min(12,height/2),from.y||cy))}
 }
 

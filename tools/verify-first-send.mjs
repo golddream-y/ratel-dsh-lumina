@@ -1,5 +1,6 @@
 /** Actual-bundle first-send layout handoff regression; local fixture only. */
 import fs from 'node:fs'
+import { reactScript } from './fixture-react.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url)
@@ -31,15 +32,15 @@ document.querySelector('#send').onclick=()=>{
  else{current.set({key:'one'});if('${scenario}'==='replace-after-confirm'){const replacement=card.cloneNode(true);replacement.style.top='600px';card.replaceWith(replacement)}else card.style.top='600px'}
 };</script>`;
 await page.route('http://lumina.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await page.goto('http://lumina.test');
-await page.addScriptTag({content:fs.readFileSync('node_modules/react/umd/react.production.min.js','utf8')});
+await page.addScriptTag({content:reactScript});
 await page.addScriptTag({content:fs.readFileSync('lib/client.js','utf8')});
 await page.evaluate(()=>{const plugin=registration.factory(s=>s==='react'?React:{jsx:(t,p)=>React.createElement(t,p),jsxs:(t,p)=>React.createElement(t,p),Fragment:React.Fragment});plugin.apply({slots:{register:()=>()=>{},inject:()=>()=>{}},locale:{register:()=>()=>{},bind:()=>k=>k},effect:fn=>cleanups.push(fn()),sessions:{binding:()=>({session})},uiSession:{current},uiConversation:{binding:()=>({target:()=>chat})}})});
 await page.locator('#send').click();await page.evaluate(()=>advance(0));
-const sample=await page.evaluate(()=>{const root=document.querySelector('.lumina-transfer'),material=root?.querySelector('[data-flow-part]'),matrix=material?.transform.baseVal.consolidate()?.matrix,rect=root?.getBoundingClientRect(),glyph=root?.querySelector('.lumina-transfer-layer span');return{before,liveComposerTop:document.querySelector('[data-composer-card]').getBoundingClientRect().top,overlayExists:!!root,flowStartY:matrix&&rect?matrix.d*164+matrix.f+rect.top:null,sourceCopyTop:glyph?.getBoundingClientRect().top,phase:root?.dataset.phase}});
+const sample=await page.evaluate(()=>{const root=document.querySelector('.lumina-transfer'),material=root?.querySelector('[data-flow-part]'),matrix=material?.transform.baseVal.consolidate()?.matrix,rect=root?.getBoundingClientRect(),glyph=root?.querySelector('.lumina-transfer-layer span');return{before,liveComposerTop:document.querySelector('[data-composer-card]').getBoundingClientRect().top,overlayExists:!!root,flowStartY:matrix&&rect?matrix.f+rect.top:null,sourceCopyTop:glyph?.getBoundingClientRect().top,phase:root?.dataset.phase}});
 const samples=[];
 for(const time of [0,90,180,220,320,500,820]){
  await page.evaluate(t=>advance(t),time);
- const sample=await page.evaluate(time=>{const root=document.querySelector('.lumina-transfer'),material=root?.querySelector('[data-flow-part]'),matrix=material?.transform.baseVal.consolidate()?.matrix,rect=root?.getBoundingClientRect(),glyph=root?.querySelector('.lumina-transfer-layer span');return{time,cardTop:document.querySelector('[data-composer-card]').getBoundingClientRect().top,translate:document.querySelector('[data-composer-card]').style.translate,phase:root?.dataset.phase,flowStartY:matrix&&rect?matrix.d*164+matrix.f+rect.top:null,sourceTop:glyph?.getBoundingClientRect().top,masks:document.querySelectorAll('[data-lumina-transfer-mask]').length,overlays:document.querySelectorAll('.lumina-transfer').length}},time);
+ const sample=await page.evaluate(time=>{const root=document.querySelector('.lumina-transfer'),material=root?.querySelector('[data-flow-part]'),matrix=material?.transform.baseVal.consolidate()?.matrix,rect=root?.getBoundingClientRect(),glyph=root?.querySelector('.lumina-transfer-layer span');return{time,cardTop:document.querySelector('[data-composer-card]').getBoundingClientRect().top,translate:document.querySelector('[data-composer-card]').style.translate,phase:root?.dataset.phase,flowStartY:matrix&&rect?matrix.f+rect.top:null,sourceTop:glyph?.getBoundingClientRect().top,masks:document.querySelectorAll('[data-lumina-transfer-mask]').length,overlays:document.querySelectorAll('.lumina-transfer').length}},time);
  samples.push(sample);
  if(time===90&&scenario==='cancel-mid-handoff'){
   await page.evaluate(()=>window.dispatchEvent(new Event('resize')))

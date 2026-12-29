@@ -1,6 +1,6 @@
 /** Read-only public-service bridge. No submission methods or private stores. */
 import { cssSelector, queryTarget } from './selector.ts'
-import { compactText, conversationRoot, isScrollNavigation, pendingEchoes, sendControl, userNode, userTextRoot } from './targets.ts'
+import { compactText, conversationRoot, isScrollNavigation, pendingEchoes, sendControl, themedEcho, userNode, userTextRoot } from './targets.ts'
 import { snapshotGlyphs, type GlyphSnapshot } from './glyphs.ts'
 import { prefersReducedMotion } from '../core/motion.ts'
 import { reportTransferStatus } from '../core/transfer-status.ts'
@@ -92,7 +92,6 @@ export function installTransferBridge(
   let ownsUntil = 0
   let candidateTimer: ReturnType<typeof setTimeout> | undefined
   let bindingTimer: ReturnType<typeof setTimeout> | undefined
-  const timers = new Set<ReturnType<typeof setTimeout>>()
   const seen = new Set<string>()
   const active = new Set<() => void>()
   const clearPending = (candidate: Candidate) => {
@@ -105,8 +104,6 @@ export function installTransferBridge(
     candidates.length = 0; ownsUntil = 0
     clearTimeout(candidateTimer)
     clearTimeout(bindingTimer)
-    for (const timer of timers) clearTimeout(timer)
-    timers.clear()
     for (const stop of active) stop()
     active.clear()
   }
@@ -131,9 +128,18 @@ export function installTransferBridge(
       if (index < 0) { if (candidates.length) reportTransferStatus('unmatched'); continue }
       const prepared = candidates.splice(index, 1)[0]!
       expireCandidates()
-      const release = () => clearPending(prepared)
-      if (active.size >= 2) { fallback(); continue }
-      if (prefersReducedMotion()) continue
+      if (active.size >= 2) { clearPending(prepared); fallback(); continue }
+      if (prefersReducedMotion()) { clearPending(prepared); continue }
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let released = false
+      const release = () => {
+        if (released) return
+        released = true
+        clearTimeout(timer)
+        active.delete(cancelJob)
+        clearPending(prepared)
+      }
+      const cancelJob = () => { release(); stop?.() }
       const owner = sessionId
       const requestId = submission.requestId
       reportTransferStatus('confirmed')
@@ -147,8 +153,9 @@ export function installTransferBridge(
         const pending = face?.getSnapshot().pendingSubmissions?.filter((entry) => entry.placement === 'transcript') ?? []
         if (pending.length === 1 && pending[0]?.requestId === requestId) {
           const expected = compactText(submission.text)
-          const echoes = pendingEchoes(root)
-            .filter((echo) => compactText((echo as HTMLElement).innerText ?? echo.textContent ?? '') === expected)
+          const echoes = pendingEchoes(root).filter((echo, _, all) => themedEcho(echo)
+            ? all.length === 1
+            : compactText((echo as HTMLElement).innerText ?? echo.textContent ?? '') === expected)
           if (echoes.length === 1) {
             const text = userTextRoot(echoes[0]!, submission.text)
             if (text) return text
@@ -161,10 +168,9 @@ export function installTransferBridge(
         return node ? userTextRoot(node, submission.text) : null
       } })
       if (!stop) { release(); fallback() }
-      if (stop) {
-        active.add(stop)
-        const timer = setTimeout(() => { stop(); active.delete(stop); timers.delete(timer) }, 2100)
-        timers.add(timer)
+      if (stop && !released) {
+        active.add(cancelJob)
+        timer = setTimeout(cancelJob, 2100)
       }
     }
   }
@@ -210,7 +216,7 @@ export function installTransferBridge(
   }
   const prepare = (event: Event) => {
     if (prefersReducedMotion()) { reportTransferStatus('reduced'); return }
-    if (document.documentElement.dataset.lumina !== 'on') return
+    if (document.hidden || document.documentElement.dataset.lumina !== 'on') return
     const target = event.target
     if (!(target instanceof Element)) return
     const card = target.closest(cssSelector('composerCard'))
@@ -218,7 +224,10 @@ export function installTransferBridge(
     if (event instanceof KeyboardEvent) {
       if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.repeat) return
       if (!target.closest(cssSelector('composerInput'))) return
-    } else if (target.closest('button') !== sendControl(card)) return
+    } else {
+      const button = target.closest('button')
+      if (!button || button !== sendControl(card)) return
+    }
     const editor = queryTarget('composerInput', card)
     if (!(editor instanceof HTMLElement)) { reportTransferStatus('snapshot'); return }
     const source = snapshotGlyphs(editor)
@@ -248,10 +257,13 @@ export function installTransferBridge(
   }
   const releaseCurrent = ui.current.subscribe(bind)
   const onScrollKey = (event: KeyboardEvent) => { if (isScrollNavigation(event)) cancel() }
+  const onVisibilityChange = () => { if (document.hidden) cancel() }
   bind()
   document.addEventListener('click', prepare, true)
   document.addEventListener('keydown', prepare, true)
   document.addEventListener('keydown', onScrollKey, true)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('blur', cancel)
   window.addEventListener('wheel', cancel, { capture: true, passive: true })
   window.addEventListener('touchmove', cancel, { capture: true, passive: true })
   window.addEventListener('resize', cancel)
@@ -260,6 +272,8 @@ export function installTransferBridge(
     document.removeEventListener('click', prepare, true)
     document.removeEventListener('keydown', prepare, true)
     document.removeEventListener('keydown', onScrollKey, true)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+    window.removeEventListener('blur', cancel)
     fallbacks.clear()
     window.removeEventListener('wheel', cancel, true)
     window.removeEventListener('touchmove', cancel, true)

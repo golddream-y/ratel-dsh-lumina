@@ -51,6 +51,21 @@ describe('send transfer identity and lifecycle', () => {
     expect(f.jobs[0]!.target()?.parentElement?.getAttribute('data-chat-node-key')).toBe('first')
     expect(f.jobs[1]!.target()?.parentElement?.getAttribute('data-chat-node-key')).toBe('second')
   })
+  it('reuses a settled flight slot immediately and releases overflow echo observers', async () => {
+    const f = setup()
+    const submit = (requestId: string) => {
+      f.send.click()
+      f.session.set({ pendingSubmissions: [{ requestId, placement: 'transcript', text: 'same' }] })
+    }
+    submit('1'); submit('2'); submit('overflow')
+    f.jobs[0]!.onSettled?.()
+    submit('3')
+    expect(f.jobs.map(job => job.requestId)).toEqual(['1', '2', '3'])
+    for (const job of f.jobs) job.onSettled?.()
+    document.querySelector('[data-conversation-content]')!.insertAdjacentHTML('beforeend', '<div data-submission-echo>same</div>')
+    await Promise.resolve()
+    expect(document.querySelector('[data-lumina-transfer-pending]')).toBeNull()
+  })
   it('does not animate an Enter newline, composition, or an unconfirmed gesture', () => {
     const f = setup()
     f.editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }))
@@ -59,6 +74,37 @@ describe('send transfer identity and lifecycle', () => {
     f.editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }))
     expect(f.bridge.ownsGesture()).toBe(false)
     f.send.click()
+    expect(f.jobs).toHaveLength(0)
+  })
+  it('ignores editor clicks when the primary button is disabled', () => {
+    const f = setup()
+    f.send.disabled = true
+    f.editor.click()
+    expect(f.bridge.ownsGesture()).toBe(false)
+    f.session.set({ pendingSubmissions: [{ requestId: 'r1', placement: 'transcript', text: 'same' }] })
+    expect(f.jobs).toHaveLength(0)
+  })
+  it.each(['blur', 'hidden'])('releases unconfirmed masks on %s and ignores late admissions', async (reason) => {
+    const f = setup()
+    f.send.click()
+    document.querySelector('[data-conversation-content]')!.insertAdjacentHTML('beforeend', '<div data-submission-echo>same</div>')
+    await Promise.resolve()
+    const echo = document.querySelector('[data-submission-echo]')!
+    expect(echo.hasAttribute('data-lumina-transfer-pending')).toBe(true)
+    if (reason === 'blur') window.dispatchEvent(new Event('blur'))
+    else {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+      try {
+        document.dispatchEvent(new Event('visibilitychange'))
+        f.send.click()
+      } finally { hidden.mockRestore() }
+    }
+    expect(echo.hasAttribute('data-lumina-transfer-pending')).toBe(false)
+    expect(f.bridge.ownsGesture()).toBe(false)
+    echo.append('!')
+    await Promise.resolve()
+    expect(echo.hasAttribute('data-lumina-transfer-pending')).toBe(false)
+    f.session.set({ pendingSubmissions: [{ requestId: 'r1', placement: 'transcript', text: 'same' }] })
     expect(f.jobs).toHaveLength(0)
   })
   it('expires snapshots and cancels jobs on session changes and unload', () => {
@@ -114,6 +160,26 @@ describe('send transfer identity and lifecycle', () => {
     const target = f.jobs[0]!.target()!
     expect(target.closest('[data-conversation-region="composer"]')).toBeNull()
     expect(target.textContent).toBe('same')
+  })
+  it('matches only the expected text in a hidden themed echo with a timestamp', () => {
+    const f = setup()
+    f.chat.set({ order: [], nodes: new Map() })
+    const root = document.querySelector('[data-conversation-content]')!
+    root.setAttribute('data-dsh-claude-style', '')
+    root.insertAdjacentHTML('beforeend', '<div data-submission-echo><span>same</span><div>17:38</div></div>')
+    const echo = root.querySelector('[data-submission-echo]')!
+    const span = echo.querySelector('span')!
+    f.send.click()
+    f.session.set({ pendingSubmissions: [{ requestId: 'r1', placement: 'transcript', text: 'same' }] })
+    expect(f.jobs[0]!.target()).toBe(span)
+    echo.setAttribute('data-dsh-claude-send-flight', '')
+    for (const node of [echo, span]) Object.defineProperty(node, 'innerText', { value: '' })
+    expect(f.jobs[0]!.target()).toBe(span)
+    span.textContent = 'other'
+    expect(f.jobs[0]!.target()).toBeNull()
+    span.textContent = 'same'
+    root.append(echo.cloneNode(true))
+    expect(f.jobs[0]!.target()).toBeNull()
   })
   it('hides the local echo before the submission is confirmed', async () => {
     const f = setup()

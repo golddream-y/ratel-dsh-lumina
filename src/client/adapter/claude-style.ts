@@ -1,4 +1,5 @@
 import type { ConfigStore, LuminaConfig } from '../core/config.ts'
+import { compactText } from './targets.ts'
 
 // The theme's API can stay mounted while DSH owns the page. Its documented
 // body marker, not the presence of the API or a particular palette, is decisive.
@@ -20,7 +21,6 @@ function resolve(config: LuminaConfig, style: ReturnType<typeof mode>): LuminaCo
     ...config.effects,
     brand: false,
     hero: false,
-    composerRibbon: false,
     caret: false,
     typeWave: false,
   }
@@ -31,6 +31,7 @@ function resolve(config: LuminaConfig, style: ReturnType<typeof mode>): LuminaCo
       teamMotion: false,
       effects: {
         ...effects,
+        composerRibbon: false,
         composerGlow: false,
         press: false,
         sendTransition: 'off',
@@ -45,6 +46,58 @@ function resolve(config: LuminaConfig, style: ReturnType<typeof mode>): LuminaCo
     }
   }
   return { ...config, effects }
+}
+
+/** The bottom composer shares the hero with the theme's activity dashboard. */
+export function claudeHeroGap(card: HTMLElement) {
+  const seat = card.closest('[data-composer-seat]')
+  if (!seat) return
+  const dashboard = seat.querySelector('[data-dsh-claude-home-panel]')
+  const heading = seat.querySelector('[data-dsh-claude-part~="hero-headline"]')
+  const workspace = seat.querySelector('[data-dsh-claude-part~="hero-workspace-row"]')
+  return {
+    anchors: [dashboard, heading, workspace].filter((node): node is Element => !!node),
+    top: Math.max(dashboard?.getBoundingClientRect().bottom ?? 0, heading?.getBoundingClientRect().bottom ?? 0),
+    bottom: workspace?.getBoundingClientRect().top,
+  }
+}
+
+/** Called only after a confirmed flow has a real destination. The theme may
+ * append its inert flying copy after the first echo, or keep it past landing. */
+export function observeClaudeFlight(draft: string, claim: (copy: HTMLElement) => void) {
+  const expected = compactText(draft)
+  let copy: HTMLElement | undefined
+  let done: (() => void) | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const check = () => {
+    if (copy) {
+      if (!copy.isConnected) done?.()
+      return
+    }
+    const ghosts = document.body.querySelectorAll<HTMLElement>(
+      ':scope > [data-dsh-claude-send-ghost][inert][aria-hidden="true"]')
+    const candidate = ghosts[0]
+    if (ghosts.length !== 1 || !candidate || !expected) return
+    const editor = candidate.querySelector('[data-composer-input]')
+    if (!editor || compactText(editor.textContent ?? '') !== expected) return
+    copy = candidate
+    claim(candidate)
+  }
+  const observer = new MutationObserver(check)
+  observer.observe(document.body, { childList: true })
+  check()
+  return {
+    finish(release: () => void) {
+      if (!copy?.isConnected) return release()
+      done = release
+      timer = setTimeout(release, 450)
+    },
+    dispose() {
+      observer.disconnect()
+      clearTimeout(timer)
+      done = undefined
+    },
+  }
 }
 
 /** A stable snapshot for effect and React consumers. Never persist a theme override. */

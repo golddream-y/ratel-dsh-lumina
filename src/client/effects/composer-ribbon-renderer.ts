@@ -1,13 +1,16 @@
 import { createGlass } from './optical-silk/renderer.js'
+import { createClaudeRibbon } from './composer-ribbon-claude.ts'
 import type { RibbonBox, RibbonViewport } from './composer-ribbon-bounds.ts'
 
 export interface RibbonRenderer {
+  refreshPalette?(): boolean
   render(width: number, height: number, box: RibbonBox, time: number, maskCard?: boolean, bounds?: RibbonViewport, dark?: boolean): void
   dispose(): void
 }
 
-export async function createRibbonRenderer(canvas: HTMLCanvasElement, failed: () => void): Promise<RibbonRenderer | null> {
+export async function createRibbonRenderer(canvas: HTMLCanvasElement, failed: () => void, themed = false): Promise<RibbonRenderer | null> {
   try {
+    if (themed) return createClaudeRibbon(canvas, failed)
     const glass = await createGlass(canvas, failed)
     if (!glass) return null
     return {
@@ -18,7 +21,7 @@ export async function createRibbonRenderer(canvas: HTMLCanvasElement, failed: ()
       },
     }
   } catch (error) {
-    console.warn('[ratel-lumina] V57 WebGPU unavailable', error)
+    console.warn('[ratel-lumina] ribbon unavailable', error)
     return null
   }
 }

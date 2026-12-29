@@ -1,6 +1,17 @@
 import { describe,it,expect } from 'vitest'
 import { ribbonViewport } from '../src/client/effects/composer-ribbon-bounds.ts'
 describe('ribbon compositor footprint',()=>{
+  it('fits above a docked composer between the theme dashboard and workspace row',()=>{
+    const card={x:511,y:810,width:688,height:74}
+    const desk={x:280,y:0,width:1160,height:900}
+    const view=ribbonViewport(1440,900,card,desk,{top:530,bottom:772})!
+    expect(view.frame.width/view.frame.height).toBeCloseTo(3.28)
+    expect(view.x).toBeGreaterThanOrEqual(desk.x)
+    expect(view.x+view.width).toBeLessThanOrEqual(desk.x+desk.width)
+    expect(view.y).toBeGreaterThan(530)
+    expect(view.y+view.height).toBeLessThan(772)
+    expect(ribbonViewport(1440,900,card,desk,{top:780,bottom:772})).toBeNull()
+  })
   it('leaves the native titlebar outside the canvas and bounds the buffer to the ribbon',()=>{
     const bounds=ribbonViewport(1440,1000,{x:508,y:576,width:652,height:136})!
     expect(bounds.y).toBeGreaterThanOrEqual(64)

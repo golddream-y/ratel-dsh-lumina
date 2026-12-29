@@ -2,6 +2,7 @@
  * Optional verification runtime: LUMINA_PLAYWRIGHT_PATH. Output: LUMINA_EVIDENCE_DIR.
  */
 import fs from 'node:fs'
+import { reactScript } from './fixture-react.mjs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 const require = createRequire(import.meta.url)
@@ -11,7 +12,7 @@ fs.mkdirSync(out, { recursive: true })
 const profile = ['performance','balanced','quality','ultra'].includes(process.env.LUMINA_PERFORMANCE_PROFILE) ? process.env.LUMINA_PERFORMANCE_PROFILE : 'balanced'
 const html = `<!doctype html><html lang="zh"><meta charset="utf-8"><style>
 html{font:17px system-ui;color:#263349;background:#f7f8fc;--dsw-alias-label-primary:#263349;--dsw-alias-label-tertiary:#778398;--dsw-alias-brand-primary-new-colorprimary-new-color:#4176e6;--dsw-alias-bg-layer-1:white}body{width:840px;margin:44px auto}h1{font-size:22px}small{color:#778398}#chat{height:260px;padding-top:125px;box-sizing:border-box}.row{display:flex;justify-content:flex-end}.bubble{max-width:500px;border-radius:18px;background:#eaf0fe;padding:17px 20px;line-height:1.8}.bubble span{white-space:pre-wrap}[data-composer-card]{position:relative;border:1px solid #ddd;border-radius:24px;padding:22px;background:white}[data-composer-input]{min-height:65px;outline:0;line-height:1.8}footer{display:flex;justify-content:space-between}button{border:0;width:40px;height:40px;border-radius:50%;font:23px system-ui}#send{background:#b6c9fa;color:white}p{font-size:13px;color:#778398}
-</style><body><h1>流光发送转场 · 渲染核对</h1><small>实际插件构建 / 受控页面，非真实客户端录屏</small><div id="chat" data-conversation-content data-conversation-region="chat" data-conversation-session="one"></div><div data-composer-card><div data-composer-input contenteditable="true">整段文字交给流光，抵达后保持排版完整展开。</div><footer><button>＋</button><button id="send">↑</button></footer></div><p>文字收束 → 光绸牵出与流动 → 收进消息 → 整段展开</p><script>
+</style><body><h1>流光发送转场 · 渲染核对</h1><small>实际插件构建 / 受控页面，非真实客户端录屏</small><div id="chat" data-conversation-content data-conversation-region="chat" data-conversation-session="one"></div><div data-composer-card><div data-composer-input contenteditable="true">整段文字交给流光，抵达后保持排版完整展开。</div><footer><button>＋</button><button id="send">↑</button></footer></div><p>文字收束 → 光迹掠过 → 收进消息 → 整段展开</p><script>
 localStorage.setItem('ratel-lumina/settings/v1',JSON.stringify({version:1,performance:{profile:'${profile}'},effects:{}}));
 window.clock=0;window.tasks=new Map();window.rid=0;performance.now=()=>clock;
 // Screenshot time must not expire the production watchdog while the animation clock is paused.
@@ -27,9 +28,10 @@ try {
   const errors = []
   page.on('pageerror', e => errors.push(String(e)))
   await page.route('http://lumina.test/**', r => r.fulfill({ contentType: 'text/html', body: html }))
-  const boot = async () => {
+  const boot = async (themed = false) => {
   await page.goto('http://lumina.test')
-  await page.addScriptTag({ content: fs.readFileSync('node_modules/react/umd/react.production.min.js', 'utf8') })
+  if (themed) await page.evaluate(() => { document.body.dataset.dshClaudeStyle = 'test' })
+  await page.addScriptTag({ content: reactScript })
   await page.addScriptTag({ content: fs.readFileSync('lib/client.js', 'utf8') })
   await page.evaluate(() => {
     const plugin = registration.factory(s => s === 'react' ? React : { jsx: (t, p) => React.createElement(t, p), jsxs: (t, p) => React.createElement(t, p), Fragment: React.Fragment })
@@ -53,7 +55,7 @@ try {
         targetGlyphs: [...(target?.children ?? [])].map(n => n.style.transform),
         targetGlyphOpacity: [...(target?.children ?? [])].map(n => n.style.opacity),
         materialPath: root?.querySelector('[data-flow-part] path')?.getAttribute('d'),
-        revealWidth: root?.querySelector('mask rect')?.getAttribute('width'), head: root?.dataset.flowHead, tail: root?.dataset.flowTail, connected: root?.dataset.liquidConnected,
+        crest: root?.querySelector('[data-flow-part] ellipse')?.getAttribute('transform'), head: root?.dataset.flowHead, tail: root?.dataset.flowTail, connected: root?.dataset.liquidConnected,
         messageOpacity: document.querySelector('.row')?getComputedStyle(document.querySelector('.row')).opacity:null,
         messageBackground: document.querySelector('.bubble')?getComputedStyle(document.querySelector('.bubble')).backgroundColor:null,
         targetCopies: target?.childElementCount,
@@ -74,7 +76,7 @@ try {
   assert(Number(at(160).head)>Number(at(160).tail))
   assert(Number(at(420).tail)>0)
   assert.notEqual(at(160).materialPath,at(280).materialPath)
-  assert.notEqual(at(280).revealWidth,at(420).revealWidth)
+  assert.notEqual(at(280).crest,at(420).crest)
   assert.equal(at(600).mode, undefined)
   assert(samples.filter(s=>s.mode).every(s=>s.bands===1&&!s.sourceFilter&&!s.targetFilter))
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -115,6 +117,45 @@ try {
     await page.evaluate(()=>cleanups.forEach(fn=>fn?.()))
     boundaries.push({kind,...remaining})
   }
+  // Claude Style 0.24: the flight temporarily hides the durable row and
+  // replaces the echo a line higher. Its inert copy may outlive Lumina's arc.
+  await boot(true)
+  const themed = await page.evaluate(async () => {
+    const editor = document.querySelector('[data-composer-input]')
+    const copy = document.createElement('div')
+    copy.setAttribute('data-dsh-claude-send-ghost', '')
+    copy.setAttribute('aria-hidden', 'true')
+    copy.inert = true
+    copy.append(editor.cloneNode(true))
+    document.querySelector('#send').click()
+    const row = document.querySelector('.row')
+    const echo = row.cloneNode(true)
+    echo.removeAttribute('data-chat-node-key')
+    echo.setAttribute('data-submission-echo', '')
+    echo.insertAdjacentHTML('beforeend', '<time style="position:absolute">17:38</time>')
+    row.replaceWith(echo)
+    advance(0)
+    const echoOwned = echo.hasAttribute('data-lumina-flow-reveal')
+    row.setAttribute('data-dsh-claude-send-flight', '')
+    row.style.cssText = 'position:relative;top:-25px'
+    document.head.appendChild(document.createElement('style')).textContent = 'body[data-dsh-claude-style] [data-dsh-claude-send-flight]{visibility:hidden}'
+    echo.replaceWith(row)
+    document.body.append(copy)
+    await Promise.resolve()
+    advance(85)
+    advance(470)
+    const visible = getComputedStyle(row).visibility === 'visible' && Number(getComputedStyle(row).opacity) > 0
+    advance(600)
+    const hiddenCopy = getComputedStyle(copy).opacity === '0'
+    row.removeAttribute('data-dsh-claude-send-flight')
+    copy.remove()
+    await Promise.resolve()
+    const clean = !document.querySelector('.lumina-transfer,[data-lumina-transfer-mask],[data-lumina-flow-reveal]')
+    cleanups.forEach(fn => fn?.())
+    return { echoOwned, visible, hiddenCopy, clean }
+  })
+  assert.deepEqual(themed, {echoOwned:true, visible:true, hiddenCopy:true, clean:true})
+  boundaries.push({kind:'themed-flight', ...themed})
   const scrollCases = []
   for (const testCase of [
     { name: 'near', padding: 185 },
@@ -149,7 +190,10 @@ try {
         const box = root.getBoundingClientRect()
         const chatBox = document.querySelector('#chat').getBoundingClientRect()
         const bubbleBox = document.querySelector('.bubble').getBoundingClientRect()
-        return { y: matrix.b * 1280 + matrix.d * 150 + matrix.f + box.top,
+        const gradient = root.querySelector('linearGradient')
+        const distance = Number(gradient.getAttribute('x2')) / Number(root.dataset.flowHead)
+        const tip = {x:distance, y:0}
+        return { y: matrix.b * tip.x + matrix.d * tip.y + matrix.f + box.top,
           expected: Math.min(chatBox.bottom, bubbleBox.bottom) - 1 }
       })
       assert(Math.abs(endpoint.y - endpoint.expected) < 1, `${testCase.name}: landing follows visible bubble`)

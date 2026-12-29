@@ -8,9 +8,10 @@ import { requestMotionFrame, cancelMotionFrame } from '../../core/frame-schedule
  */
 
 import type { TransferRequest } from '../../adapter/send-transfer.ts'
+import { observeClaudeFlight } from '../../adapter/claude-style.ts'
 import { snapshotGlyphs, snapshotSurface } from '../../adapter/glyphs.ts'
 import { cssSelector } from '../../adapter/selector.ts'
-import { isTransferScrollContainer } from '../../adapter/targets.ts'
+import { isTransferScrollContainer, liveComposers } from '../../adapter/targets.ts'
 import { prefersReducedMotion } from '../../core/motion.ts'
 import { reportTransferStatus } from '../../core/transfer-status.ts'
 import type { Intensity } from '../../core/config.ts'
@@ -20,7 +21,7 @@ import { FLIGHT_START, TRANSFER_TIME } from '../liquid-geometry.ts'
 import type { Point, TransferMode, TransferStage } from './types.ts'
 import { flowLandingPoint, flowMessageReveal } from './flow-landing.ts'
 import { composerHandoff, type ComposerHandoff } from './composer-handoff.ts'
-import { createFlowRenderer, FLOW_TIME } from './flow.ts'
+import { createFlowRenderer, FLOW_START, FLOW_TIME } from './flow.ts'
 import { placeViewportOverlay, watchViewportScale } from '../../core/viewport.ts'
 import { createLiquidRenderer } from './liquid.ts'
 import { createDissolveRenderer } from './dissolve.ts'
@@ -52,28 +53,31 @@ export function runTransfer(
   request: TransferRequest,
   mode: TransferMode,
   intensity: Intensity,
+  themed = false,
 ): (() => void) | null {
   if (prefersReducedMotion() || typeof window.matchMedia !== 'function') return null
   const media = matchMedia('(prefers-reduced-motion: reduce)')
   const captured=request.source
   const firstLayout=mode==='flow' && request.composer?.firstSend ? request.composer : null
+  let themeFlight: ReturnType<typeof observeClaudeFlight> | undefined
   const source=mode==='flow'?{...captured,box:{...captured.box},glyphs:captured.glyphs.map(g=>({...g}))}:captured
   const baseGlyphs=source.glyphs.map(g=>({...g}))
   const baseBox={...source.box}
   const hub = center(source),baseHub={...hub}
   let sourceCard = source.element.closest(cssSelector('composerCard'))
   if(firstLayout && (!(sourceCard instanceof HTMLElement)||!sourceCard.isConnected)) {
-    const choices=Array.from(document.querySelectorAll<HTMLElement>(cssSelector('composerCard'))).filter(node=>node.getBoundingClientRect().width>0)
+    const choices=liveComposers()
     sourceCard=choices.length===1?choices[0]!:null
   }
   if (!(sourceCard instanceof HTMLElement)) return null
   let card:HTMLElement=sourceCard
   const cardRect = firstLayout?.box ?? card.getBoundingClientRect()
   const corner = Math.max(28, parseFloat(getComputedStyle(card).borderTopLeftRadius) || 28)
-  const edge: Point = {
-    x: Math.max(cardRect.left + corner + 55, Math.min(cardRect.left + cardRect.width - corner - 55, hub.x + 42)),
-    y: cardRect.top + 1,
-  }
+  // Flow leaves just above the text. Only the other modes need room for a wide neck.
+  const margin = mode === 'flow' ? Math.min(corner, cardRect.width / 2) : corner + 55
+  const edgeX = Math.max(cardRect.left + margin, Math.min(cardRect.left + cardRect.width - margin,
+    mode === 'flow' ? hub.x : hub.x + 42))
+  const edge: Point = { x: edgeX, y: cardRect.top + 1 }
   const pad = 64
   const origin: Point = {
     x: Math.max(0, Math.min(source.box.left, hub.x) - pad),
@@ -86,6 +90,7 @@ export function runTransfer(
   root.setAttribute('aria-hidden', 'true')
   root.setAttribute('data-phase', 'gather')
   root.setAttribute('data-mode', mode)
+  if (themed) root.dataset.themed = 'true'
   root.style.left = `${origin.x + scrollX}px`
   root.style.top = `${origin.y + scrollY}px`
   root.style.width = `${Math.min(innerWidth - origin.x, source.box.right - origin.x + pad)}px`
@@ -108,7 +113,7 @@ export function runTransfer(
     if (!placeViewportOverlay(root, box)) return
     const scale = box.width / parseFloat(root.style.width)
     if (!Number.isFinite(scale) || scale <= 0) return
-    // Glyph positions and SVG paths are viewport pixels. Cancel ancestor zoom
+    // Glyph positions and light paths are viewport pixels. Cancel ancestor zoom
     // inside the calibrated box, then restore the host's font scale only.
     ink.style.zoom = String(1 / scale)
     for (const [nodes, glyphs] of [[stage.sourceNodes, source.glyphs], [stage.targetNodes, stage.copyGlyphs]] as const) {
@@ -167,7 +172,7 @@ export function runTransfer(
   const renderer = rendererFor(mode)
   renderer.enter?.(stage)
 
-  let landingStart = mode === 'flow' ? 80 / FLOW_TIME * TRANSFER_TIME : FLIGHT_START
+  let landingStart = mode === 'flow' ? FLOW_START / FLOW_TIME * TRANSFER_TIME : FLIGHT_START
   let frame = 0
   let disposed = false
   let lastFrame = 0
@@ -176,7 +181,9 @@ export function runTransfer(
   let targetMoved = false
   const started = performance.now()
   let handoff:ComposerHandoff|null=null
-  if(firstLayout)handoff=composerHandoff(firstLayout,card,started,(dx,dy,next,final)=>{
+  // The themed home already docks the composer. Its own FLIP animation briefly
+  // reports an intermediate rect; keep the captured start and never translate twice.
+  if(firstLayout && !themed)handoff=composerHandoff(firstLayout,card,started,(dx,dy,next,final)=>{
     if(card!==next){
       if(card.getAttribute('data-lumina-transfer')===id)card.removeAttribute('data-lumina-transfer')
       card=next;card.setAttribute('data-lumina-transfer',id)
@@ -185,7 +192,7 @@ export function runTransfer(
     hub.x=baseHub.x+dx;hub.y=baseHub.y+dy
     if(final){
       source.box={left:baseBox.left+dx,top:baseBox.top+dy,right:baseBox.right+dx,bottom:baseBox.bottom+dy}
-      edge.x=Math.max(cardRect.left+corner+55,Math.min(cardRect.left+cardRect.width-corner-55,baseHub.x+42))+dx
+      edge.x=edgeX+dx
       edge.y=cardRect.top+1+dy
       placeFlow()
     }
@@ -196,6 +203,7 @@ export function runTransfer(
     disposed = true
     cancelMotionFrame(frame)
     handoff?.dispose()
+    themeFlight?.dispose()
     messageReveal.dispose()
     observer.disconnect()
     source.element.removeEventListener('beforeinput', releaseSource)
@@ -275,13 +283,25 @@ export function runTransfer(
         const next = element ? mode === 'flow' ? snapshotSurface(element, paintedAncestor(element)) : snapshotGlyphs(element) : null
         if (next) {
           const nextCenter = mode==='flow'?flowLandingPoint(next.element,edge,next.box):center(next)
-          if (!moved && stage.arrival && t >= landingStart && Math.hypot(nextCenter.x - stage.arrival.x, nextCenter.y - stage.arrival.y) > 8) { stop(); return }
+          if (!moved && stage.arrival && t >= landingStart) {
+            const shift = Math.hypot(nextCenter.x - stage.arrival.x, nextCenter.y - stage.arrival.y)
+            // Claude's timestamp moves the confirmed row by one line when it
+            // replaces the provisional echo. Only follow that early handoff.
+            const replacingEcho = themed && mode === 'flow' && t < TRANSFER_TIME / 3
+              && flowHost?.hasAttribute('data-submission-echo')
+              && !bubbleHost(next.element).hasAttribute('data-submission-echo')
+            if (shift > (replacingEcho ? 48 : 8)) { stop(); return }
+          }
           stage.target = next
           // Hide the whole message row first, background included, so the
           // bubble is gone before the animation reads as a send.
           const host=bubbleHost(next.element)
           mask(host)
-          if(mode==='flow'){flowHost=host;messageReveal.update(host,0)}
+          if (mode === 'flow') {
+            flowHost = host
+            messageReveal.update(host, 0)
+            if (themed) themeFlight ??= observeClaudeFlight(source.text, mask)
+          }
           if (mode === 'flow' || stage.copyGlyphs.length === 0) {
             // Flow refreshes its landing only after scroll invalidation;
             // modes with target glyph copies keep their initial geometry.
@@ -304,7 +324,11 @@ export function runTransfer(
       }
       if (!stage.target && t > (mode === 'flow' ? 120 / FLOW_TIME * TRANSFER_TIME : 1000)) { request.fallback(); stop('timeout'); return }
       if (!stage.arrival && mode !== 'flow') landingStart = Math.max(FLIGHT_START, t + 120)
-      if (renderer.render(t, stage) === true) { stop('done'); return }
+      if (renderer.render(t, stage) === true) {
+        if (themeFlight) themeFlight.finish(() => stop('done'))
+        else stop('done')
+        return
+      }
       frame = requestMotionFrame(draw)
     } catch { stop('failed') }
   }

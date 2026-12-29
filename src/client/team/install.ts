@@ -22,6 +22,8 @@ const chromeStyle = `
   font-size: 12px; padding: 5px 7px; cursor: pointer; white-space: nowrap;
   -webkit-app-region: no-drag; app-region: no-drag;
 }
+/* Keep only our shortcut visible when Claude Style fades neighboring controls. */
+[data-lumina-team-entry][data-themed] { --dsh-header-controls-opacity: 1; }
 [data-lumina-team-entry]:hover, [data-lumina-team-entry]:focus-visible {
   color: var(--dsw-alias-state-business-primary);
   background: color-mix(in srgb,currentColor 8%,transparent);

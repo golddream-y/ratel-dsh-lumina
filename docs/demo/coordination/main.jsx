@@ -7,53 +7,12 @@ import { atlasStyle } from '../../../src/client/team/atlas/style.ts'
 import { MemberBadge, memberBadges } from '../../../src/client/team/MemberBadge.tsx'
 import { drawThinking } from '../../../src/client/effects/thinking-painter.ts'
 import { makeMembers } from '../team-atlas/fixtures.js'
+import { Choice, Glyph } from './controls.jsx'
 import './style.css'
+import { SendPreview } from './SendPreview.jsx'
 
-function Glyph({ name }) {
-  const paths = {
-    play: 'M7 4 20 12 7 20Z',
-    pause: 'M8 5v14M16 5v14',
-    reset: 'M4 5v6h6M4 11a8 8 0 1 1 2 7',
-    moon: 'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',
-    sun: 'M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
-    plus: 'M5 12h14M12 5v14',
-    minus: 'M5 12h14',
-    check: 'M4 12l5 5L20 6',
-    arrow: 'M5 12h14m-6-6 6 6-6 6',
-    code: 'm7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16',
-    lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
-    up: 'M12 20V4m-7 7 7-7 7 7',
-  }
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[name]} />
-    </svg>
-  )
-}
-function Choice({ names, value, update, label }) {
-  return (
-    <div className="choice" role="group" aria-label={label}>
-      {names.map((name, i) => (
-        <button key={name} aria-pressed={value === i} onClick={() => update(i)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  )
-}
-function Thinking({ motion }) {
+function Thinking({ motion, skin, theme }) {
   const [variant, choose] = useState(0),
-    [skin, theme] = useState(0),
     [done, finish] = useState(false),
     [time, tick] = useState(0)
   useEffect(() => {
@@ -504,10 +463,12 @@ function Team({ motion, count, setCount, nested, setNested }) {
 }
 const views = [
   { id: 'team', title: '团队协作' },
+  { id: 'send', title: '新会话与发送' },
   { id: 'thinking', title: '思考动效' },
 ]
 function currentView() {
-  return location.hash === '#thinking' ? 'thinking' : location.hash === '#tasks' ? 'tasks' : 'team'
+  const id = location.hash.slice(1)
+  return id === 'tasks' || views.some(view => view.id === id) ? id : 'team'
 }
 function App() {
   const [count, setCount] = useState(() => {
@@ -517,6 +478,7 @@ function App() {
   const [nested, setNested] = useState(() => new URLSearchParams(location.search).get('nested') === '1')
   const [view, change] = useState(currentView),
     [dark, night] = useState(false)
+  const [skin, theme] = useState(null)
   const [paused, pause] = useState(false),
     [hidden, hide] = useState(document.hidden),
     [reduce, limit] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -564,7 +526,7 @@ function App() {
           </button>
         </div>}
       </header>
-      {view !== 'thinking' && (
+      {(view === 'team' || view === 'tasks') && (
         <div className="team-views" role="group" aria-label="团队协作视图">
           <a href="#team" aria-current={view === 'team' ? 'page' : undefined}>成员关系</a>
           <a href="#tasks" aria-current={view === 'tasks' ? 'page' : undefined}>任务依赖</a>
@@ -576,8 +538,10 @@ function App() {
         <main>
           {view === 'team' ? (
             <Team motion={motion} count={count} setCount={setCount} nested={nested} setNested={setNested} />
+          ) : view === 'send' ? (
+            <SendPreview motion={motion} skin={skin ?? 1} theme={theme} dark={dark} />
           ) : (
-            <Thinking motion={motion} />
+            <Thinking motion={motion} skin={skin ?? 0} theme={theme} />
           )}
         </main>
       )}

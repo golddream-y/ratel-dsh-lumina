@@ -18,7 +18,8 @@ try {
       adapter.requestDevice=async(...args)=>{
         const device=await requestDevice(...args),write=device.queue.writeBuffer.bind(device.queue)
         device.queue.writeBuffer=(...args)=>{
-          if(args[2]?.length===12)window.ribbonUniform=[...args[2]]
+          // V57 Globals.crop occupies floats 36–39 of the scene buffer.
+          if(args[2] instanceof Float32Array && args[2].length===52)window.ribbonCrop=[...args[2].subarray(36,40)]
           return write(...args)
         }
         return device
@@ -39,7 +40,7 @@ try {
     await zoom(scope,value)
     const sample=await page.evaluate(()=>{
       const canvas=document.querySelector('.lumina-composer-ribbon'),rect=canvas.getBoundingClientRect()
-      return {rect:[rect.x,rect.y,rect.width,rect.height],crop:window.ribbonUniform?.slice(8),pixels:canvas.width*canvas.height}
+      return {rect:[rect.x,rect.y,rect.width,rect.height],crop:window.ribbonCrop,pixels:canvas.width*canvas.height}
     })
     assert(sample.crop,'GPU uniforms missing')
     sample.rect.forEach((v,i)=>assert(Math.abs(v-sample.crop[i])<.1,JSON.stringify(sample)))
@@ -57,7 +58,7 @@ try {
     })
     assert(Math.abs(sample.dx)<.1&&Math.abs(sample.dy)<.1,JSON.stringify(sample))
     assert(Math.abs(sample.width-sample.height)<.1,JSON.stringify(sample))
-    console.log('ripple',scope,value,sample)
+    console.log('button arc',scope,value,sample)
   }
   assert.deepEqual(errors,[])
   console.log('all zoom cases aligned; pageerrors=[]')

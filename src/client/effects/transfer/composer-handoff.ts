@@ -1,6 +1,6 @@
 /** Bounded first-send layout handoff. Only a reversible visual translate is owned. */
 import type { ComposerCapture } from '../../adapter/send-transfer.ts'
-import { cssSelector } from '../../adapter/selector.ts'
+import { liveComposers } from '../../adapter/targets.ts'
 import { smooth } from '../liquid-geometry.ts'
 
 export interface ComposerHandoff {
@@ -42,7 +42,7 @@ export function composerHandoff(
         return
       }
       // This read window is bounded to the first 96ms; never measure during flight.
-      const visible=Array.from(document.querySelectorAll<HTMLElement>(cssSelector('composerCard'))).filter(card=>card.isConnected&&card.getBoundingClientRect().width>0&&card.getBoundingClientRect().height>0)
+      const visible=liveComposers()
       if(visible.length!==1)throw Error('ambiguous first-send composer')
       const next=visible[0]!,rect=next.getBoundingClientRect()
       if(capture.box.width<=0 || Math.abs(rect.width/capture.box.width-1)>.15)throw Error('composer width changed during handoff')

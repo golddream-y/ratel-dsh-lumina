@@ -1,6 +1,6 @@
 {
   "name": "@ratel-works/dsh-lumina",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A developer experience suite for DeepSeek Harness. Track agent assignments and task dependencies, spot sessions that need attention, and customize motion and branding.",
   "license": "MIT",
   "type": "module",

@@ -72,7 +72,7 @@ export class TeamController {
   private stop: () => void
   private disposed = false
 
-  constructor(readonly host: TeamServices, readonly store: ConfigStore) {
+  constructor(readonly host: TeamServices, readonly store: ConfigStore & { readonly themed?: boolean }) {
     const mounted = host.sidebarRight.mounted
     const select = () => {
       const id = mounted.getSnapshot()

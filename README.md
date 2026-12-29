@@ -45,7 +45,7 @@ A blue and coral orb with a trail of light marks an active session. Labels flag 
 
 ## Make development more fun
 
-Focus the composer in a new chat and a glass ribbon unfurls beneath it. Click away and the ribbon fades.
+In the default DSH theme, a glass ribbon unfurls when you focus the composer in a new chat and fades when you click away. With Claude Style, the ribbon appears as soon as you open a new chat. It flows while you type and rests when you click away.
 
 <p align="center">
   <picture>
@@ -53,6 +53,8 @@ Focus the composer in a new chat and a glass ribbon unfurls beneath it. Click aw
     <img src="assets/readme/silk-en.webp" width="600" alt="An ice-blue and coral glass ribbon unfolds beneath the focused new-chat composer.">
   </picture>
 </p>
+
+Press Enter or click Send to see a soft arc around the button and a streak of light travel from the composer to your message. You can keep the button feedback even with send transitions off.
 
 While you wait for a reply, the thinking indicator shows **Flow** by default. Choose **Pearl** or **Use theme** under **Conversation & page → Thinking indicator**. When Claude Style is active, Lumina keeps the theme’s branding and composer styling.
 
@@ -72,7 +74,7 @@ Once the server starts, open any of these pages. The sidebar and new chat demos 
 
 - [Team workspace](http://127.0.0.1:8766/team-board.html?lang=en) · Select **QA**, use ↗ to open a sample chat, then select **View all** to see the whole team again.
 - [Session sidebar](http://127.0.0.1:8766/sidebar-motion.html) · Change a session’s status or collapse a workspace to see its summary.
-- [New chat](http://127.0.0.1:8766/silk-ribbon.html?focus=1) · Click inside and outside the composer to see how the ribbon responds.
+- [New chat and sending](http://127.0.0.1:8766/coordination.html#send) · Switch between the default DSH theme and Claude Style. Press Enter to send an example or choose **仅按钮** to preview just the button feedback.
 
 </details>
 

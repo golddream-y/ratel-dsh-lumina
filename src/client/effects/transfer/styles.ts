@@ -7,6 +7,7 @@ export function transferCss(): string {
 [data-lumina="on"] [${MASK}] { opacity: 0 !important; }
 [data-lumina="on"] [data-lumina-transfer-pending] { opacity: 0 !important; }
 [data-lumina="on"] [${MASK}][data-lumina-flow-reveal] { opacity: var(--lumina-flow-progress, 0) !important; }
+[data-lumina="on"] [data-dsh-claude-send-flight][${MASK}][data-lumina-flow-reveal] { visibility: visible; }
 [data-lumina="off"] .lumina-transfer { display: none; }
 [data-lumina="on"] .lumina-transfer {
   position: absolute; pointer-events: none; user-select: none; z-index: 2147483646;
@@ -25,6 +26,17 @@ export function transferCss(): string {
 [data-lumina="on"] .lumina-transfer * { pointer-events: none; }
 [data-lumina="on"] .lumina-transfer-ink { position: absolute; inset: 0; }
 [data-lumina="on"] .lumina-transfer-layer { position: absolute; inset: 0; }
+[data-lumina="on"] .lumina-transfer-flow {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  --lf-blue: var(--lumina-brand-ratel);
+  --lf-warm: var(--lumina-brand-deepseek);
+  --lf-iris: color-mix(in oklab, var(--lf-blue) 62%, var(--lf-warm));
+}
+[data-lumina="on"] .lumina-transfer[data-themed] .lumina-transfer-flow {
+  --lf-edge: var(--dsw-alias-state-business-primary, var(--lumina-brand-deepseek));
+  --lf-warm: color-mix(in oklab, var(--lf-edge) 68%, var(--lumina-hi));
+  --lf-blue: color-mix(in oklab, var(--lf-edge) 58%, var(--lumina-brand-ratel));
+}
 [data-lumina="on"] .lumina-transfer-glyph {
   position: absolute; left: 0; top: 0; white-space: pre; transform-origin: center;
 }

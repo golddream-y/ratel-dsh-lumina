@@ -131,17 +131,18 @@ function Entry(props: Props) {
 
   useEffect(() => {
     if (!active) return
-    // Record an empty baseline before the shortcut itself becomes visible.
+    // Always record an empty baseline, even when the shortcut is hidden.
     controller.observe(id, content, button.current?.ownerDocument ?? document)
   }, [active, content, controller, id])
 
-  if (!active || !(shared || hasMembers)) return null
+  if (!active || !(shared || hasMembers || controller.store.themed)) return null
   const title = failed ? (zh ? '暂时无法打开团队，请重试' : 'Team unavailable, try again')
     : running > 0 ? (zh ? `${running} 个子智能体运行中，打开团队面板`
       : `${running} ${running === 1 ? 'subagent' : 'subagents'} running. Open team panel`)
     : collaboration ? (zh ? '团队协作已启用，打开团队面板' : 'Teamwork enabled. Open team panel')
     : (zh ? '打开团队' : 'Open team')
   return <button ref={button} type="button" data-lumina-team-entry="" title={title} aria-label={title}
+    data-themed={controller.store.themed || undefined}
     data-guide={guide || undefined} data-shared={collaboration || undefined}
     data-running={running > 0 || undefined} data-motion={config.teamMotion || undefined}
     onClick={() => setFailed(!controller.open(id))}>

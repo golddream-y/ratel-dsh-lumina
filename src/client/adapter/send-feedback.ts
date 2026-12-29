@@ -55,7 +55,7 @@ export function observeSendFeedback(services: TransferServices, running: () => b
     const button=sendControl(card)
     if(!button)return
     if(event instanceof KeyboardEvent) {
-      if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.repeat||!target.closest(cssSelector('composerInput')))return
+      if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229||event.repeat||!target.closest(cssSelector('composerInput')))return
     } else if(target.closest('button')!==button)return
     prune()
     if(gestures.length>=4)gestures.shift()
@@ -75,6 +75,7 @@ export function observeSendFeedback(services: TransferServices, running: () => b
   bind()
   document.addEventListener('click',capture,true);document.addEventListener('keydown',capture,true)
   document.addEventListener('visibilitychange',hidden)
+  window.addEventListener('blur',cancel)
   window.addEventListener('resize',cancel);window.addEventListener('scroll',scroll,true)
-  return ()=>{dead=true;cancel();release();releaseCurrent();document.removeEventListener('click',capture,true);document.removeEventListener('keydown',capture,true);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('resize',cancel);window.removeEventListener('scroll',scroll,true)}
+  return ()=>{dead=true;cancel();release();releaseCurrent();document.removeEventListener('click',capture,true);document.removeEventListener('keydown',capture,true);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('blur',cancel);window.removeEventListener('resize',cancel);window.removeEventListener('scroll',scroll,true)}
 }

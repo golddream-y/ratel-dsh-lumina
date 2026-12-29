@@ -39,12 +39,8 @@ const ROW_SELECTOR = '[data-submission-echo], [data-chat-node-key], [data-chat-f
  * hides the background together with the text.
  */
 export function bubbleHost(node: HTMLElement): HTMLElement {
-  let current: HTMLElement | null = node
-  for (let depth = 0; current !== null && depth < 6; depth += 1) {
-    if (current.matches(ROW_SELECTOR)) return current
-    current = current.parentElement
-  }
-  return paintedAncestor(node)
+  // A themed message may have extra wrappers between its text and the row.
+  return node.closest<HTMLElement>(ROW_SELECTOR) ?? paintedAncestor(node)
 }
 
 /**

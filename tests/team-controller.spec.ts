@@ -100,6 +100,25 @@ describe('team activation', () => {
     return { entry, render, dispose, container, host, side, mounted, store }
   }
 
+  it('offers a quiet, manual entry for empty themed roots only', () => {
+    const { render, entry, side, store, mounted, dispose } = mountTeam('smart')
+    try {
+      Object.assign(store, { themed: true })
+      render({ enabled: false })
+      expect(entry()?.textContent).toBe('团队')
+      expect(entry()?.hasAttribute('data-themed')).toBe(true)
+      expect(entry()?.matches('[data-guide],[data-running],[data-shared]')).toBe(false)
+      expect(side.openTab).not.toHaveBeenCalled()
+      act(() => entry()!.click())
+      expect(side.openTab).toHaveBeenCalledExactlyOnceWith(KIND)
+      act(() => mounted.set('other'))
+      expect(entry()).toBeNull()
+      Object.assign(store, { themed: false })
+      act(() => mounted.set('r'))
+      expect(entry()).toBeNull()
+    } finally { dispose() }
+  })
+
   it('tracks the first local delegation before the shortcut is mounted, even with collaboration off', () => {
     const { render, entry, container, side, dispose } = mountTeam('smart')
     try {
@@ -111,6 +130,7 @@ describe('team activation', () => {
       render({ local: true, enabled: false, visible: true })
       expect(side.openTab).toHaveBeenCalledExactlyOnceWith(KIND)
       expect(entry()).not.toBeNull()
+      expect(entry()?.hasAttribute('data-themed')).toBe(false)
       expect(container.querySelector('[data-lumina-team-empty]')).toBeNull()
       expect(container.querySelectorAll('[data-lt-signature]')).toHaveLength(1)
       expect(container.querySelector('.lt-profile')).not.toBeNull()

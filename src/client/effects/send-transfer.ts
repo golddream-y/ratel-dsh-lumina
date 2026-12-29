@@ -28,13 +28,14 @@ export function installSendTransfer(
   services: TransferServices,
   mode: TransferMode,
   intensity: Intensity = 'normal',
+  themed = false,
 ): TransferBridge {
   const disposeStyle = installStyle('sendTransfer', transferCss())
   let bridge: TransferBridge
   try {
     bridge = installTransferBridge(
       services,
-      (request: TransferRequest) => runTransfer(request, mode, intensity),
+      (request: TransferRequest) => runTransfer(request, mode, intensity, themed),
     )
   } catch {
     reportTransferStatus('failed')

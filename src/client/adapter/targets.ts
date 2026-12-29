@@ -140,12 +140,20 @@ export function isScrollNavigation(event: KeyboardEvent): boolean {
   return !(event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"], [role="textbox"]'))
 }
 
+export function themedEcho(node: Element) {
+  // The timestamp is present one frame before the theme marks the row as flying.
+  return !!node.closest('[data-dsh-claude-style], [data-dsh-claude-send-flight]')
+}
+
 /** Match layout only after request identity is known; never establishes identity. */
 export function userTextRoot(node: Element, text: string): HTMLElement | null {
   const expected = compactText(text)
   if (!expected) return null
+  // Claude Style keeps the landing in layout but hides its text during the flight.
+  const hidden = !!node.closest('[data-dsh-claude-send-flight]')
   const candidates = [...node.querySelectorAll<HTMLElement>('span, p, div')]
-    .filter((element) => !element.closest('[data-message-attachments], button') && compactText(element.innerText ?? element.textContent ?? '') === expected)
+    .filter((element) => !element.closest('[data-message-attachments], button')
+      && compactText((hidden ? element.textContent : element.innerText ?? element.textContent) ?? '') === expected)
   if (!candidates.length) return null
   // The deepest match is the text run; the outermost one is the message bubble.
   // Masking the bubble would leave its background behind in the transcript.
@@ -161,12 +169,23 @@ export function compactText(text: string): string {
   return text.replace(/\s+/gu, '')
 }
 
-/** Rightmost visible control, with disabled controls retaining their position. */
+/** A theme may put another control a few pixels beyond the submit button. */
 export function sendControl(card: Element): HTMLButtonElement | null {
   const buttons = [...card.querySelectorAll<HTMLButtonElement>('button')]
     .filter((node) => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
     .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)
-  return buttons[0] && !buttons[0].disabled ? buttons[0] : null
+  const primary = buttons.find(node => node.matches('[data-dsh-claude-part~="composer-primary"]')) ?? buttons[0]
+  return primary && !primary.disabled ? primary : null
+}
+
+/** The theme's transient flying copy also has data-composer-card. Never move it. */
+export function liveComposers() {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-lumina="on"] [data-composer-card]'))
+    .filter(card => {
+      if (card.closest('[data-dsh-claude-send-ghost]')) return false
+      const rect = card.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0
+    })
 }
 
 /** Keep glyph capture out of cursor decorations and accessibility-only text. */
@@ -338,13 +357,19 @@ export function panelFrameState(frame: HTMLElement) {
 }
 
 /** Native hero seat and AppFrame center column bound the page ribbon. */
-export function composerRibbonScene(): { card: HTMLElement; area: HTMLElement; mark: HTMLElement } | null {
-  const mark = document.querySelector<HTMLElement>('[data-slot="conversation.hero.brand.mark"]')
-  const card = document.querySelector<HTMLElement>('[data-composer-card]')
-  if (!mark || !card) return null
+export function composerRibbonScene(themed = false): { card: HTMLElement; area: HTMLElement; mark: HTMLElement } | null {
+  // Claude may hide or replace the native logo. Its hero composer is a
+  // stronger anchor, and excludes copies created for the send transition.
+  const hero = themed ? document.querySelector<HTMLElement>(
+    '[data-dsh-claude-part~="composer-hero"]:not([data-dsh-claude-send-ghost] *)') : null
+  const mark = hero ?? document.querySelector<HTMLElement>('[data-slot="conversation.hero.brand.mark"]')
+  if (!mark) return null
+  const card = (hero ?? document).querySelector<HTMLElement>(themed
+    ? '[data-composer-card]:not([data-dsh-claude-send-ghost] *)' : '[data-composer-card]')
+  if (!card) return null
   const frame = panelFrames().find(frame => frame.contains(card))
   const area = frame?.children[1]
-  const fallback = mark.closest<HTMLElement>('[data-phase="hero"], [data-content-phase="hero"]')
+  const fallback = mark.closest<HTMLElement>('[data-phase="hero"], [data-content-phase="hero"]') ?? hero
   const region = area instanceof HTMLElement ? area : fallback
   if (!region || !region.contains(card)) return null
   return { card, area: region, mark }
@@ -354,6 +379,7 @@ export function composerRibbonScene(): { card: HTMLElement; area: HTMLElement; m
 export function composerRibbonReady(scene: { card: HTMLElement; area: HTMLElement; mark: HTMLElement }): boolean {
   if (scene.card.hasAttribute('data-lumina-assembling')) return false
   if (document.querySelector('[data-lumina-echo-gate="waiting"], [data-lumina-echo="waiting"], [data-lumina-echo="playing"]')) return false
+  if (scene.mark.matches('[data-dsh-claude-part~="composer-hero"]')) return true
   return !scene.mark.getAnimations({ subtree: true }).some(animation =>
     animation instanceof CSSAnimation && animation.animationName === 'lumina-hero-stroke' && animation.playState === 'running')
 }
