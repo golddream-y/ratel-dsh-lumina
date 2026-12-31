@@ -27,6 +27,9 @@ try {
   const links = await tab.locator('nav a').evaluateAll(links => links.map(a => a.hash.slice(1)))
   assert.equal(links.length, 11)
   assert.equal(new Set(links).size, links.length)
+  const repo = tab.getByRole('link', {name: /GitHub.*Ratel Lumina/})
+  assert.equal(await repo.getAttribute('href'), 'https://github.com/golddream-y/ratel-dsh-lumina')
+  assert.equal(await repo.getAttribute('target'), '_blank')
   for (const width of [1440, 390]) {
     await tab.setViewportSize({ width, height: width === 390 ? 844 : 930 })
     for (const id of links) {
@@ -35,6 +38,7 @@ try {
       const overflow = await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert(overflow <= 1, id + ' exceeds viewport by ' + overflow + 'px at ' + width)
       assert.equal(await tab.locator('nav a[aria-current="page"]').count(), 1)
+      await repo.click({trial: true})
       await shot(id + '-' + width)
     }
     console.log('Checked all scenes at', width)

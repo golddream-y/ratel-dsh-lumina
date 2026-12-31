@@ -66,6 +66,12 @@ export function Navigation({scene, dark, night, pause, paused, reduce}) {
         <button onClick={() => night(!dark)} title="切换明暗" aria-label="切换明暗" aria-pressed={dark}>
           <Glyph name={dark ? 'sun' : 'moon'}/>
         </button>
+        <a href="https://github.com/golddream-y/ratel-dsh-lumina" target="_blank" rel="noopener noreferrer"
+          aria-label="在 GitHub 查看 Ratel Lumina 仓库" title="在 GitHub 查看 Ratel Lumina 仓库">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 1C5.92 1 1 5.92 1 12a11 11 0 0 0 7.52 10.44c.55.1.75-.24.75-.53v-2.05c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.19 1.13-2.96-.11-.28-.49-1.4.11-2.92 0 0 .93-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.52.23 2.64.11 2.92.71.77 1.13 1.76 1.13 2.96 0 4.23-2.58 5.16-5.03 5.43.4.35.75 1.02.75 2.06v3c0 .29.2.64.76.53A11 11 0 0 0 23 12C23 5.92 18.08 1 12 1Z"/>
+          </svg>
+        </a>
       </div>
     </div>
   )

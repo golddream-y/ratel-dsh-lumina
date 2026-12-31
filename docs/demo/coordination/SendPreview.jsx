@@ -210,7 +210,6 @@ export function SendPreview({ motion, skin, theme, dark, config, update }) {
             : sendTransition === 'off' && press ? '只预览按钮边缘的弧光。' : 'Enter 发送，Shift + Enter 换行'}</p>
         </div>
       </div>
-      <p className="foot">本地演示 · 工具调用和回复均为预设示例，消息不会发给模型。</p>
     </>
   )
 }

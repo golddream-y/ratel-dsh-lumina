@@ -4,7 +4,7 @@
 
 ## 一个主原型，三类场景
 
-打开[在线主原型](https://golddream-y.github.io/ratel-dsh-lumina/)。从左侧切换场景，窄屏点顶部的场景名展开导航。每个场景都有直达地址，可用浏览器前进、后退。示例在本页运行，不连接模型或改写客户端设置。
+打开[在线主原型](https://golddream-y.github.io/ratel-dsh-lumina/)。从左侧切换场景，窄屏点顶部的场景名展开导航。每个场景都有直达地址，可用浏览器前进、后退。点击明暗切换旁的 GitHub 图标，可在新标签页打开[项目仓库](https://github.com/golddream-y/ratel-dsh-lumina)。示例在本页运行，不连接模型或改写客户端设置。
 
 | 分类 | 场景 | 可以试什么 |
 | --- | --- | --- |
