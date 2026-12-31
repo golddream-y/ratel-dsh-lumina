@@ -245,3 +245,8 @@ main:has(.send-surface) {
   .send-controls .choice button { padding-inline: 4px; font-size: 12px; }
   .send-desk[data-skin='blue'][data-phase='hero'] .send-stage { padding-bottom: 28px; }
 }
+@media (max-width: 385px) {
+  .send-controls:lang(en) .choice { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .send-controls:lang(en) .choice button { grid-column: span 2; }
+  .send-controls:lang(en) .choice button:nth-child(n+4) { grid-column: span 3; }
+}

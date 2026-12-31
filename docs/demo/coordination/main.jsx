@@ -11,6 +11,7 @@ import { memberStyle } from '../../../src/client/team/member-style.ts'
 import { atlasStyle } from '../../../src/client/team/atlas/style.ts'
 import './style.css'
 import { Navigation, scenes } from './Navigation.jsx'
+import { LocaleProvider, useLocale } from './locale.jsx'
 import { Team, scenario } from './Team.jsx'
 import { reportAt } from './report.js'
 import { Tasks } from './Tasks.jsx'
@@ -32,6 +33,7 @@ function currentView() {
 
 // The demo owns a single rendering clock and keeps its preferences in memory.
 function App() {
+  const { lang, zh } = useLocale()
   const [scene, change] = useState(currentView)
   const [config, configure] = useState(DEFAULT_CONFIG)
   const [dark, night] = useState(false)
@@ -45,11 +47,11 @@ function App() {
   })
   const [nested, setNested] = useState(params.get('nested') === '1')
   const [stage, go] = useState('question')
-  const report = useMemo(() => reportAt(stage, count), [stage, count])
+  const report = useMemo(() => reportAt(stage, count, zh), [stage, count, zh])
   const [taskView] = useState(() => ({ dependencies: true, task: 'test' }))
   const [thread, openThread] = useState(null)
   const focus = useRef(null)
-  const members = useMemo(() => scenario(count, report, nested), [count, report, nested])
+  const members = useMemo(() => scenario(count, report, nested, zh), [count, report, nested, zh])
   const motion = config.master && !paused && !reduce && !hidden
   const teamMotion = motion && config.teamMotion
   const view = scene.id
@@ -68,7 +70,9 @@ function App() {
     location.hash = 'team'
   }
   useLayoutEffect(() => {
-    document.title = scene.label + ' · Ratel Lumina'
+    document.title = scene.label[lang] + ' · Ratel Lumina'
+  }, [scene, lang])
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [scene])
   useEffect(() => {
@@ -92,7 +96,7 @@ function App() {
     <div className="review" data-dark={dark} data-still={!motion} data-scene={view} data-embedded={embedded}>
       <Host config={config} />
       <Navigation {...{scene, dark, night, pause, paused, reduce}} />
-      <main key={view} id="scene" aria-label={scene.label}>
+      <main key={view} id="scene" aria-label={scene.label[lang]}>
         {view === 'team' && <Team {...{ members, report, count, setCount, nested, setNested, focus, go }} motion={teamMotion} />}
         {view === 'tasks' && <Tasks {...{ members, report, focusMember, openMember, go }} view={taskView} motion={teamMotion} />}
         {view === 'members' && <Members {...{ members, report, focusMember, thread }} motion={teamMotion} />}
@@ -119,4 +123,4 @@ function Host({ config }) {
   }, [config])
   return <style>{brandCss(config.brand) + commonStyles}</style>
 }
-createRoot(document.getElementById('app')).render(<App />)
+createRoot(document.getElementById('app')).render(<LocaleProvider><App /></LocaleProvider>)

@@ -6,6 +6,7 @@ import { mkdir } from 'node:fs/promises'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.LUMINA_PLAYWRIGHT_PATH || 'playwright')
 const url = new URL(process.env.LUMINA_COORDINATION_URL || '../.local/diagnostics/coordination/index.html', import.meta.url)
+url.searchParams.set('lang', 'zh')
 url.hash = 'send'
 const out = process.env.LUMINA_EVIDENCE_DIR
 if (out) await mkdir(out, { recursive: true })

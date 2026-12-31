@@ -96,6 +96,7 @@
   padding: 16px clamp(12px, 4cqw, 32px);
   border-top: 1px solid var(--line);
   justify-content: space-between;
+  flex-wrap: wrap;
   font-size: 13px;
 }
 .pane-tools {
@@ -283,4 +284,32 @@
   .pane-center p {
     padding: 10px;
   }
+}
+@container (max-width: 380px) {
+  /* The title stroke is drawn on a single SVG baseline. */
+  .entry-title:lang(en) {
+    font-size: clamp(15px, 5.2cqw, 20px);
+  }
+  .entry-title:lang(en),
+  .entry-title:lang(en) > span,
+  .entry-controls {
+    gap: 6px;
+  }
+  .entry-controls {
+    padding-inline: 0;
+  }
+  .entry-controls button {
+    padding-inline: 2px;
+  }
+  .pane-tools:lang(en) {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .pane-tools:lang(en) > button,
+  .pane-tools:lang(en) > div > button {
+    padding-inline: 4px;
+  }
+}
+@container (max-width: 320px) {
+  .entry-options:lang(en) .choice { width: 100%; }
 }

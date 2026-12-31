@@ -5,7 +5,7 @@
 
 # Ratel Lumina · 流光
 
-[English](README.md) · 中文 &nbsp; | &nbsp; [在线体验](https://golddream-y.github.io/ratel-dsh-lumina/) · [安装与更新](#安装与更新) · [设置](#设置) · [更新记录](CHANGELOG.md)
+[English](README.md) · 中文 &nbsp; | &nbsp; [在线体验](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh) · [安装与更新](#安装与更新) · [设置](#设置) · [更新记录](CHANGELOG.md)
 
 [![npm 软件包](assets/brand/npm-package.svg)](https://www.npmjs.com/package/@ratel-works/dsh-lumina) [![MIT 许可](assets/brand/license-mit.svg)](LICENSE)
 
@@ -45,7 +45,7 @@
 
 ## 让开发变得更有趣
 
-在 DSH 默认主题和 Claude Style 下，打开[新会话](https://golddream-y.github.io/ratel-dsh-lumina/#send)就能看到一抹缓慢流动的光绸。点进输入框，光绸变亮、加速。使用 Claude Style 时，还会有一道暖光沿绸面掠过。移开焦点，光绸又恢复轻缓的节奏。
+在 DSH 默认主题和 Claude Style 下，打开[新会话](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#send)就能看到一抹缓慢流动的光绸。点进输入框，光绸变亮、加速。使用 Claude Style 时，还会有一道暖光沿绸面掠过。移开焦点，光绸又恢复轻缓的节奏。
 
 <p align="center">
   <picture>
@@ -64,9 +64,9 @@
 
 原型使用示例数据，无需登录 DSH。
 
-- **团队协作** · [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/#tasks)
-- **会话体验** · [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/#reply)
-- **界面与外观** · [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/#settings)
+- **团队协作** · [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#tasks)
+- **会话体验** · [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#reply)
+- **界面与外观** · [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#settings)
 
 <details>
 <summary>在本地运行原型</summary>

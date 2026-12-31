@@ -381,6 +381,30 @@ p,
   color: var(--paper);
   box-shadow: 0 0 0 4px var(--tint);
 }
+.team {
+  container-type: inline-size;
+}
+/* Both views use seven stages. Stack each label under its number before
+   the horizontal connectors would push the last step out of the panel. */
+@container (max-width: 840px) {
+  .track:lang(en) {
+    padding: 14px 4px;
+  }
+  .track:lang(en) button {
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .track:lang(en) button:not(:last-child)::after {
+    display: none;
+  }
+}
+@container (max-width: 400px) {
+  .track:lang(en) button {
+    font-size: 11px;
+  }
+}
 .map {
   padding: 24px 24px 6px;
   gap: 0;
@@ -488,15 +512,15 @@ p,
   background: var(--tint);
   color: var(--blue);
 }
-.scaleBar .choice[aria-label='委派方式'] button {
+.scaleBar .choice:last-child button {
   font-weight: 600;
 }
-.scaleBar .choice[aria-label='委派方式'] button[aria-pressed='true'] {
+.scaleBar .choice:last-child button[aria-pressed='true'] {
   color: white;
   background: #3762e5;
 }
 @container demo-map (max-width: 585px) {
-  .scaleBar .choice[aria-label='子 Agent 数量'] {
+  .scaleBar .stepper + .choice {
     order: 3;
     width: 100%;
   }
@@ -509,11 +533,11 @@ p,
     min-width: 0;
     padding: 6px 2px;
   }
-  .scaleBar .choice[aria-label='委派方式'] {
+  .scaleBar .choice:last-child {
     width: auto;
     flex: 1;
   }
-  .scaleBar .choice[aria-label='委派方式'] button {
+  .scaleBar .choice:last-child button {
     padding: 5px 6px;
     font-size: 12px;
   }
@@ -535,7 +559,7 @@ p,
 }
 @container demo-map (max-width: 300px) {
   .stepper,
-  .scaleBar .choice[aria-label='委派方式'] {
+  .scaleBar .choice:last-child {
     flex-basis: 100%;
   }
 }
@@ -614,6 +638,17 @@ p,
 .owner [data-lm-badge] {
   --lm-icon: 36px;
   --lm-hub: 36px;
+}
+.team:lang(en) .actions .primary {
+  padding-inline: 12px;
+  gap: 6px;
+}
+.team:lang(en) .owner {
+  flex-wrap: wrap;
+}
+.team:lang(en) .owner > div:not([data-lm-badge]) {
+  flex: 1 1 145px;
+  overflow-wrap: anywhere;
 }
 [data-step='question'] .update b,
 [data-step='question'] [data-node='auth'] .caption small {

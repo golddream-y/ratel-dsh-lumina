@@ -22,6 +22,7 @@ try {
     await tab.locator('nav a[href="#' + id + '"]').click()
     await tab.locator('.review[data-scene="' + id + '"] main .heading h1').waitFor()
   }
+  url.searchParams.set('lang', 'zh')
   url.hash = 'team'
   await tab.goto(url.href)
   const links = await tab.locator('nav a').evaluateAll(links => links.map(a => a.hash.slice(1)))

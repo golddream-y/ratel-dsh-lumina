@@ -4,15 +4,15 @@
 
 ## 一个主原型，三类场景
 
-打开[在线主原型](https://golddream-y.github.io/ratel-dsh-lumina/)。从左侧切换场景，窄屏点顶部的场景名展开导航。每个场景都有直达地址，可用浏览器前进、后退。点击明暗切换旁的 GitHub 图标，可在新标签页打开[项目仓库](https://github.com/golddream-y/ratel-dsh-lumina)。示例在本页运行，不连接模型或改写客户端设置。
+打开[中文主原型](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh)或[英文主原型](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en)。从左侧切换场景，窄屏点顶部的场景名展开导航。可随时点击「English」或「中文」切换语言。复制地址即可分享当前语言的场景。点击明暗切换旁的 GitHub 图标，可在新标签页打开[项目仓库](https://github.com/golddream-y/ratel-dsh-lumina)。
 
 | 分类 | 场景 | 可以试什么 |
 | --- | --- | --- |
-| 团队协作 | [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/#tasks) | 搜索与两级委派、成员会话、任务阻塞与回传 |
-| 会话体验 | [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/#reply) | 侧栏提示、主题光绸、发送转场和回复过程 |
-| 界面与外观 | [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/#settings) | 重播入场、开合面板、比较品牌、强度与渲染质量 |
+| 团队协作 | [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#tasks) | 搜索与两级委派、成员会话、任务阻塞与回传 |
+| 会话体验 | [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#reply) | 侧栏提示、主题光绸、发送转场和回复过程 |
+| 界面与外观 | [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh#settings) | 重播入场、开合面板、比较品牌、强度与渲染质量 |
 
-- 进入[20 名子 Agent 两级委派](https://golddream-y.github.io/ratel-dsh-lumina/?count=20&nested=1#team)，选中一个成员查看委派路径。在「成员分工」点 ↗ 查看示例会话。三个场景共用团队和进度，点「准备」可从没有共享任务时重新演示。
+- 进入[20 名子 Agent 两级委派](https://golddream-y.github.io/ratel-dsh-lumina/?lang=zh&count=20&nested=1#team)，选中一个成员查看委派路径。在「成员分工」点 ↗ 查看示例会话。三个场景共用团队和进度，点「准备」可从没有共享任务时重新演示。
 - 在「任务依赖」从「验证结果」追到「导出接口」，可进入负责人的示例会话后返回。先点「模拟回应」，再点「接口完成」，观察下载入口变为可认领。前端认领后可以重开接口，查看联调中的前置变化。
 - 在「新会话与发送」中切换两种主题。点进输入框，光绸提亮加速。移开焦点，光绸变淡，继续缓慢流动。按回车或点击发送，可观察转场、思考、工具执行和逐字回复。默认光绸需要 WebGPU，Claude Style 光绸需要 WebGL 2。
 - 在「动效设置」调整品牌和渲染档位后回到对应场景。设置只保存在当前页面，刷新恢复默认。可切换明暗或暂停动效，系统减少动态优先。
@@ -25,6 +25,7 @@
 
 ```sh
 node tools/build-team-atlas.mjs --coordination
+node tools/verify-coordination-language.mjs
 node tools/verify-coordination.mjs
 node tools/verify-coordination-send.mjs
 ```

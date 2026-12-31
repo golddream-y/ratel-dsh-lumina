@@ -5,7 +5,7 @@
 
 # Ratel Lumina
 
-English · [中文](README.zh.md) &nbsp; | &nbsp; [Live demo](https://golddream-y.github.io/ratel-dsh-lumina/) · [Install and update](#install-and-update) · [Settings](#settings) · [Changelog](CHANGELOG.md)
+English · [中文](README.zh.md) &nbsp; | &nbsp; [Live demo](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en) · [Install and update](#install-and-update) · [Settings](#settings) · [Changelog](CHANGELOG.md)
 
 [![npm package](assets/brand/npm-package.svg)](https://www.npmjs.com/package/@ratel-works/dsh-lumina) [![MIT license](assets/brand/license-mit.svg)](LICENSE)
 
@@ -45,7 +45,7 @@ A blue and coral orb with a trail of light marks an active session. Labels flag 
 
 ## Make development more fun
 
-Open a [new chat](https://golddream-y.github.io/ratel-dsh-lumina/#send) in the default DSH theme or Claude Style and a faint ribbon drifts across the page. Focus the composer and the ribbon brightens and picks up speed. In Claude Style, a warm highlight also sweeps along it once. Click away and the ribbon dims and slows again.
+Open a [new chat](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#send) in the default DSH theme or Claude Style and a faint ribbon drifts across the page. Focus the composer and the ribbon brightens and picks up speed. In Claude Style, a warm highlight also sweeps along it once. Click away and the ribbon dims and slows again.
 
 <p align="center">
   <picture>
@@ -64,9 +64,9 @@ Choose your colors, motion intensity and send transition. Lumina leaves models, 
 
 The demo uses sample data and works without a DSH account. The controls are in Chinese.
 
-- **Team collaboration** · [Team map](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [Assignments](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [Task dependencies](https://golddream-y.github.io/ratel-dsh-lumina/#tasks)
-- **Conversations** · [Session states](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [New chat and sending](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [Thinking indicator](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [Tool calls](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [Streaming replies](https://golddream-y.github.io/ratel-dsh-lumina/#reply)
-- **Appearance and motion** · [New chat entrance](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [Panels and overlays](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [Motion settings](https://golddream-y.github.io/ratel-dsh-lumina/#settings)
+- **Team collaboration** · [Team map](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#team) · [Assignments](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#members) · [Task dependencies](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#tasks)
+- **Conversations** · [Session states](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#sessions) · [New chat and sending](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#send) · [Thinking indicator](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#thinking) · [Tool calls](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#tools) · [Streaming replies](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#reply)
+- **Appearance and motion** · [New chat entrance](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#entrance) · [Panels and overlays](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#surfaces) · [Motion settings](https://golddream-y.github.io/ratel-dsh-lumina/?lang=en#settings)
 
 <details>
 <summary>Run the demo locally</summary>

@@ -1,5 +1,6 @@
 export function Glyph({ name }) {
   const paths = {
+    language: 'M3 5h12M9 2v3m3 0c-.9 4.5-4.1 8.1-9 10m2-7c1.4 2.9 3.7 5 6 6m1 7 4.5-11L21 21m-7.2-4h5.4',
     chevron: 'm6 9 6 6 6-6',
     play: 'M7 4 20 12 7 20Z',
     pause: 'M8 5v14M16 5v14',

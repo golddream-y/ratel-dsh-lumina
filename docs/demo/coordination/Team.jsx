@@ -4,31 +4,32 @@ import { MemberBadge, memberBadges } from '../../../src/client/team/MemberBadge.
 import { makeMembers } from '../team-atlas/fixtures.js'
 import { Choice, Glyph } from './controls.jsx'
 import { milestones } from './report.js'
+import { useLocale } from './locale.jsx'
 
 const sizes = [3, 4, 5, 20, 50, 150]
 const people = [
-  ['lead', '主 Agent', '协调成员并汇总验证结果'],
-  ['api', '接口开发', '实现 CSV 流式导出'],
-  ['ui', '前端开发', '添加导出按钮和进度反馈'],
-  ['auth', '权限核对', '确认只读账号的导出权限'],
-  ['qa', '回归测试', '用只读账号验证下载行为'],
+  ['lead', '主 Agent', 'Lead agent', '协调成员并汇总验证结果', 'Coordinate the team and summarize test results'],
+  ['api', '接口开发', 'API dev', '实现 CSV 流式导出', 'Stream reports as CSV files'],
+  ['ui', '前端开发', 'UI dev', '添加导出按钮和进度反馈', 'Add an export button and progress indicator'],
+  ['auth', '权限核对', 'Access', '确认只读账号的导出权限', 'Check export permissions for read-only accounts'],
+  ['qa', '回归测试', 'QA', '用只读账号验证下载行为', 'Test downloads with a read-only account'],
 ]
-export function scenario(count, report, nested) {
+export function scenario(count, report, nested, zh) {
   const { states, chapter } = report
-  const core = people.map(([id, name, description], i) => ({
+  const core = people.map(([id, name, enName, description, enDescription], i) => ({
     id,
-    name,
-    description,
+    name: zh ? name : enName,
+    description: zh ? description : enDescription,
     status: states[i],
     parentId: nested && id === 'qa' ? 'api' : i ? 'lead' : undefined,
   }))
   if (count === 3) {
     core.splice(2, 1)
-    core[1].name = '报表开发'
-    core[1].description = '实现 CSV 导出接口和页面'
+    core[1].name = zh ? '报表开发' : 'Reports dev'
+    core[1].description = zh ? '实现 CSV 导出接口和页面' : 'Build the CSV export API and reports page'
     return core
   }
-  const extra = makeMembers(count - 4, chapter > 0 && chapter < 3 ? 'all' : 'idle', 'zh', nested).slice(1)
+  const extra = makeMembers(count - 4, chapter > 0 && chapter < 3 ? 'all' : 'idle', zh ? 'zh' : 'en', nested).slice(1)
   if (nested) {
     // Keep the report owners at level one so their checks never introduce a third level.
     const leads = new Set(['lead'])
@@ -47,6 +48,7 @@ export function scenario(count, report, nested) {
 }
 
 export function Team({ motion, count, setCount, nested, setNested, report, go, members, focus }) {
+  const { t, lang } = useLocale()
   const [selected, select] = useState(null),
     [auto, play] = useState(false),
     [searchOpen, showSearch] = useState(false),
@@ -54,7 +56,8 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
   const searchInput = useRef(null)
   const controls = useRef(null)
   const { chapter, stage, target, headline, summary, next, action } = report
-  const label = milestones[chapter][0]
+  const steps = milestones(t)
+  const label = steps[chapter][0]
   useLayoutEffect(() => {
     if (focus.current) controls.current?.inspect(focus.current)
     focus.current = null
@@ -100,18 +103,18 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
   }, [searchOpen])
   useEffect(() => {
     if (!auto || !motion) return
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (stage === 'done') play(false)
       else go(next)
     }, 3600)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [stage, next, auto, motion, go])
   return (
     <>
       <div className="heading">
         <div>
-          <h1>成员关系</h1>
-          <p>跟着一次报表导出任务，看工作如何分配、等待和回传。</p>
+          <h1>{t('成员关系', 'Team map')}</h1>
+          <p>{t('跟着一次报表导出任务，看工作如何分配、等待和回传。', 'Follow a CSV export from the first assignment to the final test results.')}</p>
         </div>
         <button
           className="primary"
@@ -125,13 +128,13 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
           }}
         >
           <Glyph name={auto ? 'pause' : 'play'} />
-          {auto ? '暂停演示' : '播放全程'}
+          {auto ? t('暂停演示', 'Pause demo') : t('播放全程', 'Play demo')}
         </button>
       </div>
       <section className="surface team" data-step={stage} data-nested={nested} data-lumina-team="">
-        <div className="track" aria-label="演示阶段">
-          {milestones.map(([name, event], i) => (
-            <button key={name} aria-label={name} aria-pressed={chapter === i} onClick={() => jump(event)}>
+        <div className="track" role="group" aria-label={t('演示阶段', 'Demo stages')}>
+          {steps.map(([name, event], i) => (
+            <button key={event} aria-label={name} aria-pressed={chapter === i} onClick={() => jump(event)}>
               <i>{i < chapter ? <Glyph name="check" /> : i + 1}</i>
               {name}
             </button>
@@ -140,9 +143,9 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
         <div className="split">
           <div className="map">
             <div className="rowtitle">
-              导出 CSV 报表{' '}
+              {t('导出 CSV 报表', 'CSV export')}{' '}
               <span>
-                {members.length} 名成员 · {running} 人运行中
+                {t(`${members.length} 名成员 · ${running} 人运行中`, `${members.length} members · ${running} running`)}
               </span>
               <button
                 type="button"
@@ -154,17 +157,17 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
                   setSearch('')
                 }}
               >
-                搜索成员
+                {t('搜索成员', 'Find member')}
               </button>
             </div>
             <div className="scaleBar">
-              <div className="stepper" role="group" aria-label="调整子 Agent 数量">
-                <span>子 Agent</span>
-                <button aria-label="减少一名子 Agent" disabled={count <= 3} onClick={() => resize(count - 1)}>
+              <div className="stepper" role="group" aria-label={t('调整子 Agent 数量', 'Adjust subagent count')}>
+                <span>{t('子 Agent', 'Subagents')}</span>
+                <button aria-label={t('减少一名子 Agent', 'Remove one subagent')} disabled={count <= 3} onClick={() => resize(count - 1)}>
                   <Glyph name="minus" />
                 </button>
-                <output aria-label="当前子 Agent 数量">{count}</output>
-                <button aria-label="加入一名子 Agent" disabled={count >= 150} onClick={() => resize(count + 1)}>
+                <output aria-label={t('当前子 Agent 数量', 'Current subagent count')}>{count}</output>
+                <button aria-label={t('加入一名子 Agent', 'Add one subagent')} disabled={count >= 150} onClick={() => resize(count + 1)}>
                   <Glyph name="plus" />
                 </button>
               </div>
@@ -172,11 +175,11 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
                 names={sizes}
                 value={sizes.indexOf(count)}
                 update={(i) => resize(sizes[i])}
-                label="子 Agent 数量"
+                label={t('子 Agent 数量', 'Subagent count')}
               />
               <Choice
-                names={['直接委派', '两级委派']}
-                label="委派方式"
+                names={t(['直接委派', '两级委派'], ['Direct', 'Two levels'])}
+                label={t('委派方式', 'Delegation')}
                 value={Number(nested)}
                 update={toggleMode}
               />
@@ -193,14 +196,16 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
             >
               <input
                 ref={searchInput}
-                aria-label="成员姓名或分工"
-                placeholder="成员姓名或分工"
+                aria-label={t('成员姓名或分工', 'Name or assignment')}
+                placeholder={t('成员姓名或分工', 'Name or assignment')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
               />
               {query && (
                 <>
-                  <p role="status">{results.length ? `找到 ${results.length} 名成员` : '没有匹配的成员'}</p>
+                  <p role="status">{results.length
+                    ? t(`找到 ${results.length} 名成员`, `${results.length} ${results.length === 1 ? 'match' : 'matches'}`)
+                    : t('没有匹配的成员', 'No matching members')}</p>
                   <ul>
                     {results.slice(0, 6).map(member => (
                       <li key={member.id}>
@@ -223,7 +228,7 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
                 play(false)
               }}
               controls={controls}
-              locale="zh"
+              locale={lang}
               matches={matches}
               playing={motion}
               motion={motion}
@@ -231,26 +236,26 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
           </div>
           <aside>
             <div className="rowtitle">
-              协作动态 <span>示例事件</span>
+              {t('协作动态', 'Team activity')} <span>{t('示例事件', 'Sample event')}</span>
             </div>
             <div className="update" key={stage} aria-live="polite">
               <b>{label}</b>
               <h2>{headline}</h2>
               <p>{nested && stage === 'first'
-                ? `主 Agent 将开发工作交给${developer}，再由${developer}委派回归测试。`
+                ? t(`主 Agent 将开发工作交给${developer}，再由${developer}委派回归测试。`, `The lead assigns development to ${developer}, who delegates regression testing to QA.`)
                 : nested && stage === 'done'
-                  ? `回归测试通过。结果先交给${developer}，再回传主 Agent 汇总。`
+                  ? t(`回归测试通过。结果先交给${developer}，再回传主 Agent 汇总。`, `Regression tests passed. QA sends the results to ${developer}, who reports back to the lead.`)
                   : summary}</p>
             </div>
             {stage === 'question' && (
               <div className="blocked">
                 <Glyph name="lock" />
-                下载入口 <span>等待导出接口</span>
+                {t('下载入口', 'Download')} <span>{t('等待导出接口', 'Waiting for API')}</span>
               </div>
             )}
             {(nested || selected) && (
               <div className="delegatePath">
-                <span>{selected ? '所选成员的委派路径' : '回归测试的委派路径'}</span>
+                <span>{selected ? t('所选成员的委派路径', 'Delegation path') : t('回归测试的委派路径', 'Delegation path to QA')}</span>
                 <div>
                   {route.map((m, i) => (
                     <button
@@ -272,7 +277,7 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
                 <strong>{person.name}</strong>
                 <p>{person.description}</p>
               </div>
-              {selected && <button className="textBtn" onClick={() => focusMember(selected)}>聚焦分支</button>}
+              {selected && <button className="textBtn" onClick={() => focusMember(selected)}>{t('聚焦分支', 'Focus branch')}</button>}
             </div>
             <div className="actions">
               <button
@@ -285,7 +290,7 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
                   play(false)
                 }}
               >
-                {selected ? '查看全部' : '定位成员'}
+                {selected ? t('查看全部', 'Show all') : t('定位成员', 'Locate')}
               </button>
               <button className="primary" onClick={() => jump(stage === 'done' ? 'first' : next)}>
                 {action}
@@ -295,7 +300,7 @@ export function Team({ motion, count, setCount, nested, setNested, report, go, m
           </aside>
         </div>
       </section>
-      <p className="foot">示例数据 · 彩色光带表示委派关系。等待原因单独列出，只有明确收到结果才演示回传。</p>
+      <p className="foot">{t('示例数据 · 彩色光带表示委派关系。等待原因单独列出，只有明确收到结果才演示回传。', 'Colored ribbons show who assigned the work. The activity panel explains delays. A return pulse marks a confirmed result.')}</p>
     </>
   )
 }

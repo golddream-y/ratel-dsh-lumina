@@ -1,7 +1,7 @@
 .sessions-demo {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: clamp(260px, 31%, 310px) minmax(0, 1fr);
+  grid-template-columns: clamp(272px, 31%, 310px) minmax(0, 1fr);
   min-height: clamp(465px, 58vh, 580px);
 }
 .sessions-sidebar {
@@ -201,4 +201,8 @@
   .sessions-chat { padding: 18px; }
   .sessions-response { margin-top: 18px; }
   .sessions-controls { gap: 12px; }
+}
+@container (max-width: 375px) {
+  .sessions-controls label:first-child { width: 100%; }
+  .sessions-controls select { flex: 1; }
 }

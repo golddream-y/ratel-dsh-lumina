@@ -32,11 +32,11 @@ export async function renderAtlas(preview = 'team-atlas') {
   // React, React DOM and Scheduler share the same MIT notice.
   const license = await readFile(join(dirname(require.resolve('react')), 'LICENSE'), 'utf8')
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="${review ? 'en' : 'zh-CN'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${review ? 'Ratel Lumina · 主原型' : '协作图谱早期稿 · Ratel Lumina'}</title>
+  <title>${review ? 'Ratel Lumina · Interactive demo' : '协作图谱早期稿 · Ratel Lumina'}</title>
   <link rel="icon" href="data:,">
   <style>${css}</style>
 </head>
