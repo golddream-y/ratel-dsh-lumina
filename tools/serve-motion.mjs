@@ -32,9 +32,9 @@ createServer(async (request, response) => {
       response.writeHead(302, { Location: '/archive/team-atlas.html' + url.search }).end()
       return
     }
-    if (url.pathname === '/archive/team-atlas.html' || url.pathname === '/coordination.html') {
+    if (url.pathname === '/' || url.pathname === '/coordination.html' || url.pathname === '/archive/team-atlas.html') {
       const { renderAtlas } = await import('./build-team-atlas.mjs')
-      const page = await renderAtlas(url.pathname === '/coordination.html' ? 'coordination' : 'team-atlas')
+      const page = await renderAtlas(url.pathname === '/archive/team-atlas.html' ? 'team-atlas' : 'coordination')
       response.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(page)
       return
     }
@@ -85,7 +85,7 @@ createServer(async (request, response) => {
       const result = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext}})
       response.writeHead(200, {'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(result.outputText); return
     }
-    const path = assets[url.pathname] ?? resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))
+    const path = assets[url.pathname] ?? resolve(root, '.' + decodeURIComponent(url.pathname))
     if (!assets[url.pathname] && !path.startsWith(root + sep)) { response.writeHead(403).end(); return }
     let body
     try {

@@ -1,0 +1,286 @@
+.entry-preview,
+.pane-preview {
+  container-type: inline-size;
+}
+.entry-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: auto;
+  min-height: clamp(400px, 54vh, 535px);
+  width: min(92%, 670px);
+}
+.entry-title,
+.entry-title > span,
+.entry-title [data-slot],
+.entry-controls,
+.entry-card > div,
+.entry-options,
+.pane-tools,
+.pane-center > div,
+.pane-dialog form > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.entry-title {
+  justify-content: center;
+  margin-bottom: 28px;
+  font-size: clamp(20px, 5cqw, 27px);
+  font-weight: 650;
+}
+.entry-badge {
+  align-self: flex-start;
+  padding: 1px 8px;
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.entry-controls {
+  padding: 0 10px 8px;
+}
+.entry-controls > span {
+  display: contents;
+}
+.entry-controls button {
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 7px;
+  padding: 5px;
+}
+.entry-controls button svg:last-child {
+  width: 14px;
+  color: var(--muted);
+}
+.entry-card {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--line), var(--muted) 18%);
+  background: var(--paper);
+  border-radius: 22px;
+  padding: 16px 13px 11px;
+  color: var(--muted);
+  box-shadow: 0 5px 24px #233a650b, var(--shadow);
+}
+.entry-card > span {
+  display: block;
+  padding-left: 4px;
+  min-height: 60px;
+  opacity: .72;
+}
+.entry-card > div {
+  font-size: 13px;
+}
+.entry-card > div > span {
+  margin-left: auto;
+}
+.entry-card > div > svg,
+.entry-card a {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.entry-card > div > svg {
+  padding: 6px;
+}
+.entry-card a {
+  color: white;
+  background: #3762e5;
+}
+.entry-options {
+  padding: 16px clamp(12px, 4cqw, 32px);
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  font-size: 13px;
+}
+.pane-tools {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  font-size: 13px;
+}
+.pane-tools > div {
+  position: relative;
+}
+.pane-tools > button:nth-child(3) {
+  margin-left: auto;
+}
+.pane-tools button,
+.pane-dialog button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  gap: 5px;
+}
+.pane-tools button:hover,
+.pane-dialog button:not(.primary):hover,
+.entry-controls button:hover {
+  background: var(--soft);
+}
+.pane-tools button[aria-pressed='true'],
+.pane-tools button[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--blue);
+}
+.pane-grid {
+  position: relative;
+  display: grid;
+  min-height: clamp(375px, 50vh, 510px);
+  overflow: hidden;
+}
+.pane-left,
+.pane-right {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--soft);
+  font-size: 13px;
+}
+.pane-left > div,
+.pane-right > div {
+  padding: 25px 10px;
+}
+.pane-left span,
+.pane-right span,
+.pane-grid strong {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 7px 9px;
+}
+.pane-grid strong {
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+.pane-left strong svg {
+  display: inline;
+  margin: 0 7px -4px 0;
+}
+.pane-left span:first-of-type {
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--blue);
+  box-shadow: var(--shadow);
+}
+.pane-right b {
+  color: var(--green);
+  float: right;
+  font-weight: 500;
+}
+.pane-center {
+  width: min(100%, 570px);
+  padding: 32px clamp(10px, 3.4cqw, 36px);
+  margin: 0 auto;
+  min-width: 0;
+}
+.pane-center strong {
+  padding: 0;
+  margin-bottom: 44px;
+  font-size: 17px;
+}
+.pane-center p {
+  padding: 11px 16px;
+  margin-left: auto;
+  width: fit-content;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--ink);
+}
+.pane-center > div {
+  margin: 36px 0 14px;
+  align-items: flex-start;
+}
+.pane-center button {
+  font-size: 13px;
+  color: var(--blue);
+}
+.pane-menu,
+.pane-dialog {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 35px #0c183726, 0 2px 7px #10224b0c;
+}
+.pane-menu {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 5px;
+  width: 165px;
+}
+.pane-menu button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 8px;
+  gap: 9px;
+  border-radius: 8px;
+}
+.pane-menu svg {
+  color: var(--muted);
+  width: 16px;
+}
+.pane-dialog {
+  width: min(90vw, 390px);
+  padding: 0;
+}
+.pane-dialog[data-lumina-retired-surface] {
+  display: block;
+}
+.pane-dialog::backdrop {
+  background: #121e384f;
+}
+.pane-dialog form {
+  padding: 24px;
+}
+.pane-dialog label {
+  font-size: 17px;
+  font-weight: 600;
+}
+.pane-dialog input {
+  display: block;
+  width: 100%;
+  margin: 18px 0 24px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline-color: var(--blue);
+  color: var(--ink);
+  background: var(--soft);
+  font-size: 14px;
+}
+.pane-dialog form > div {
+  justify-content: flex-end;
+}
+@container (max-width: 520px) {
+  .entry-card > div > span,
+  .pane-right b,
+  .pane-left strong svg {
+    display: none;
+  }
+  .entry-card a {
+    margin-left: auto;
+  }
+  .entry-options .choice button,
+  .pane-tools > button,
+  .pane-tools > div > button {
+    padding: 6px;
+  }
+  .pane-tools,
+  .pane-left > div,
+  .pane-right > div {
+    padding-inline: 4px;
+  }
+  .pane-center {
+    font-size: 13px;
+  }
+  .pane-center p {
+    padding: 10px;
+  }
+}

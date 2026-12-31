@@ -1,44 +1,11 @@
 /** Build the local atlas preview with the same React and team components as the client fixtures. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const root = fileURLToPath(new URL('../', import.meta.url))
-
-// Package the existing fixture for the review page, including the same client
-// modules served by serve-motion. No second copy of the demo source to maintain.
-async function taskPreview(build) {
-  const dir = join(root, 'docs/demo')
-  const read = file => readFile(join(dir, file), 'utf8')
-  let html = (await read('team-workspace.html'))
-    .replace('<div id="app">', '<div id="app" data-scene="empty">')
-    .replace('</head>', '<style>[data-scene="empty"] :is(.graph-switch, .demo-actions) { display: none }</style></head>')
-  for (const [tag, file] of html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)) {
-    const css = await read(file)
-    html = html.replace(tag, () => `<style>${css}</style>`)
-  }
-  for (const [file, type] of html.matchAll(/\.\.\/\.\.\/assets\/[\w/-]+\.(svg|webp)/g)) {
-    const data = await readFile(resolve(dir, file), 'base64')
-    html = html.replaceAll(file, `data:image/${type === 'svg' ? 'svg+xml' : type};base64,${data}`)
-  }
-  const scripts = /<script src="([^"]+)"><\/script>/g
-  const sources = await Promise.all(Array.from(html.matchAll(scripts), ([, file]) => read(file)))
-  const result = await build({
-    stdin: { contents: sources.join('\n;\n'), resolveDir: dir },
-    plugins: [{
-      name: 'lumina-demo-sources',
-      setup(api) {
-        api.onResolve({ filter: /^\/__lumina\/source\// }, ({ path }) => ({
-          path: join(root, 'src/client', path.slice('/__lumina/source/'.length).replace(/\.js$/, '.ts')),
-        }))
-      },
-    }],
-    bundle: true, minify: true, write: false, target: 'es2022', supported: { 'inline-script': true },
-  })
-  return html.replace(scripts, '').replace('</body>', () => `<script>${result.outputFiles[0].text}</script></body>`)
-}
 
 export async function renderAtlas(preview = 'team-atlas') {
   const review = preview === 'coordination'
@@ -46,9 +13,6 @@ export async function renderAtlas(preview = 'team-atlas') {
   const vite = createRequire(require.resolve('vitest')).resolve('vite')
   const { build } = createRequire(vite)('esbuild')
   const define = { 'process.env.NODE_ENV': '"production"' }
-  if (review) {
-    define.__TASKS_HTML__ = JSON.stringify(await taskPreview(build))
-  }
   const { outputFiles } = await build({
     absWorkingDir: root,
     entryPoints: [review ? 'docs/demo/coordination/main.jsx' : 'docs/demo/archive/team-atlas/main.jsx'],

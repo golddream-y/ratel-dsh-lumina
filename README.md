@@ -5,7 +5,7 @@
 
 # Ratel Lumina
 
-English · [中文](README.zh.md) &nbsp; | &nbsp; [Install and update](#install-and-update) · [Settings](#settings) · [Changelog](CHANGELOG.md)
+English · [中文](README.zh.md) &nbsp; | &nbsp; [Live demo](https://golddream-y.github.io/ratel-dsh-lumina/) · [Install and update](#install-and-update) · [Settings](#settings) · [Changelog](CHANGELOG.md)
 
 [![npm package](assets/brand/npm-package.svg)](https://www.npmjs.com/package/@ratel-works/dsh-lumina) [![MIT license](assets/brand/license-mit.svg)](LICENSE)
 
@@ -45,7 +45,7 @@ A blue and coral orb with a trail of light marks an active session. Labels flag 
 
 ## Make development more fun
 
-In the default DSH theme, a glass ribbon unfurls when you focus the composer in a new chat and fades when you click away. With Claude Style, the ribbon appears as soon as you open a new chat. It flows while you type and rests when you click away.
+In the [new chat preview](https://golddream-y.github.io/ratel-dsh-lumina/#send), a faint ribbon drifts almost imperceptibly in both the default DSH theme and Claude Style. Focus the composer and the ribbon brightens and picks up speed. In Claude Style, a warm highlight also sweeps along it once. Click away and the ribbon dims and slows again.
 
 <p align="center">
   <picture>
@@ -54,27 +54,29 @@ In the default DSH theme, a glass ribbon unfurls when you focus the composer in 
   </picture>
 </p>
 
-Press Enter or click Send to see a soft arc around the button and a streak of light travel from the composer to your message. You can keep the button feedback even with send transitions off.
+Press Enter or click Send and a streak of light travels from the composer to your message. A soft arc lights up the button. If the composer moves down on the first send, the button gives a brief glint instead. You can keep the button feedback even with send transitions off.
 
 While you wait for a reply, the thinking indicator shows **Flow** by default. Choose **Pearl** or **Use theme** under **Conversation & page → Thinking indicator**. When Claude Style is active, Lumina keeps the theme’s branding and composer styling.
 
 Choose your colors, motion intensity and send transition. Lumina leaves models, requests and message content unchanged. DSH still handles approvals, messages and stopping tasks.
 
-<details>
-<summary>Try the demos locally</summary>
+## Try it in your browser
 
-Run these commands from the repository root. The demos use sample data and work without a DSH account.
+The demo uses sample data and works without a DSH account. The controls are in Chinese.
+
+- **Team collaboration** · [Team map](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [Assignments](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [Task dependencies](https://golddream-y.github.io/ratel-dsh-lumina/#tasks)
+- **Conversations** · [Session states](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [New chat and sending](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [Thinking indicator](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [Tool calls](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [Streaming replies](https://golddream-y.github.io/ratel-dsh-lumina/#reply)
+- **Appearance and motion** · [New chat entrance](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [Panels and overlays](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [Motion settings](https://golddream-y.github.io/ratel-dsh-lumina/#settings)
+
+<details>
+<summary>Run the demo locally</summary>
+
+Run these commands from the repository root, then open the [local demo](http://127.0.0.1:8766/coordination.html).
 
 ```sh
 npm install
 node tools/serve-motion.mjs
 ```
-
-Once the server starts, open any of these pages. The sidebar and new chat demos have Chinese controls.
-
-- [Team workspace](http://127.0.0.1:8766/team-board.html?lang=en) · Select **QA**, use ↗ to open a sample chat, then select **View all** to see the whole team again.
-- [Session sidebar](http://127.0.0.1:8766/sidebar-motion.html) · Change a session’s status or collapse a workspace to see its summary.
-- [New chat and sending](http://127.0.0.1:8766/coordination.html#send) · Switch between the default DSH theme and Claude Style. Press Enter to send an example or choose **仅按钮** to preview just the button feedback.
 
 </details>
 

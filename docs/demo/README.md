@@ -2,26 +2,34 @@
 
 这里收录产品交互和动效原型。它**不随 npm 包发布**，也不依赖客户端登录或插件加载。
 
-## 主原型与目录
+## 一个主原型，三类场景
 
-在仓库根目录安装依赖后运行 `node tools/serve-motion.mjs`。打开[原型目录](http://127.0.0.1:8766/)或直接进入[主原型](http://127.0.0.1:8766/coordination.html)。载入实际插件的页面需先运行 `npm run build`。
+打开[在线主原型](https://golddream-y.github.io/ratel-dsh-lumina/)。从左侧切换场景，窄屏点顶部的场景名展开导航。每个场景都有直达地址，可用浏览器前进、后退。示例在本页运行，不连接模型或改写客户端设置。
 
-| 入口 | 评审内容 | 源码 |
+| 分类 | 场景 | 可以试什么 |
 | --- | --- | --- |
-| [团队协作](http://127.0.0.1:8766/coordination.html#team) | 默认打开。成员关系用图谱展示委派、等待和回传。任务依赖展示空状态和共享任务 | [协作演示](coordination/main.jsx) |
-| [新会话与发送](http://127.0.0.1:8766/coordination.html#send) | 在 Claude Style 和 DSH 默认外观之间切换，试用页面光绸、发送流光和按钮弧光 | [发送演示](coordination/SendPreview.jsx) |
-| [思考动效](http://127.0.0.1:8766/coordination.html#thinking) | 在 DSH 默认与 Claude Style 示意外观中对比心流和凝光 | [思考动效](coordination/main.jsx) |
+| 团队协作 | [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/#tasks) | 搜索与两级委派、成员会话、任务阻塞与回传 |
+| 会话体验 | [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/#reply) | 侧栏提示、主题光绸、发送转场和回复过程 |
+| 界面与外观 | [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/#settings) | 重播入场、开合面板、比较品牌、强度与渲染质量 |
 
-- 在「团队协作 → 成员关系」切换 3、4、5、20、50、150 个子 Agent，或逐个调整人数。用「两级委派」查看子 Agent 再派发，搜索姓名或分工，在结果中定位成员并聚焦分支。成员详情下方可以沿委派路径回看对应节点。
-- 点「模拟回应」观察解除阻塞和结果回传，或播放全程。权限请求和回传事件为示例。需要检查高密度布局时，可直达 [20 人两级委派](http://127.0.0.1:8766/coordination.html?count=20&nested=1#team)。
-- 在「团队协作 → 任务依赖」打开「演示场景」，对比「暂无共享任务」和「首项任务到达」。用「接口完成」查看解除依赖后的变化。
-- 在「新会话与发送」先看 Claude Style 的暖色光绸，点输入框让它持续流动。切到 DSH 默认后，聚焦输入框查看蓝红玻璃光绸。按回车或点击发送，随后可填入示例继续发送，或点「新会话」重看首发。选择「仅按钮」可单独对比弧光。示例只在本页运行，动效使用客户端源码。默认光绸需要 WebGPU，Claude Style 光绸需要 WebGL 2。
-- 在「思考动效」优先查看对话中的实际大小，放大图用于检查材质。
+- 进入[20 名子 Agent 两级委派](https://golddream-y.github.io/ratel-dsh-lumina/?count=20&nested=1#team)，选中一个成员查看委派路径。在「成员分工」点 ↗ 查看示例会话。三个场景共用团队和进度，点「准备」可从没有共享任务时重新演示。
+- 在「任务依赖」从「验证结果」追到「导出接口」，可进入负责人的示例会话后返回。先点「模拟回应」，再点「接口完成」，观察下载入口变为可认领。前端认领后可以重开接口，查看联调中的前置变化。
+- 在「新会话与发送」中切换两种主题。点进输入框，光绸提亮加速。移开焦点，光绸变淡，继续缓慢流动。按回车或点击发送，可观察转场、思考、工具执行和逐字回复。默认光绸需要 WebGPU，Claude Style 光绸需要 WebGL 2。
+- 在「动效设置」调整品牌和渲染档位后回到对应场景。设置只保存在当前页面，刷新恢复默认。可切换明暗或暂停动效，系统减少动态优先。
 
-### 后续怎么维护
+### 维护与验证
 
-- 日常评审更新同一份主原型，沿用原地址。用 `node tools/build-team-atlas.mjs --coordination` 生成离线单页，随后运行 `node tools/verify-coordination-send.mjs` 检查新会话与发送。可用 `LUMINA_PLAYWRIGHT_PATH` 指定已有的 Playwright 路径，用 `LUMINA_COORDINATION_URL` 指向原型地址。旧方案源码归入 `archive/`，旧预览可从历史版本打开。
-- [独立图谱早期稿](http://127.0.0.1:8766/archive/team-atlas.html)保留窄栏、状态压力和布局回归场景。可运行 `node tools/verify-team-atlas.mjs` 检查。开发时也可独立打开[团队工作区示例](http://127.0.0.1:8766/team-workspace.html)，对照自动展开和成员新增。
+在仓库根目录安装依赖并运行 `node tools/serve-motion.mjs`，打开[本地主原型](http://127.0.0.1:8766/coordination.html)。[发布流程](../../.github/workflows/demo.yml)从主分支构建同一页面，仅将生成的 `index.html` 部署到 GitHub Pages。
+
+主原型入口为 `coordination/main.jsx`，左侧分类与链接在 `coordination/Navigation.jsx` 中维护。页面直接导入客户端效果与组件。执行下列命令即可打包并验证，离线文件生成在 `.local/diagnostics/coordination/index.html`。
+
+```sh
+node tools/build-team-atlas.mjs --coordination
+node tools/verify-coordination.mjs
+node tools/verify-coordination-send.mjs
+```
+
+浏览器检查使用 Playwright 和 Chrome。可通过 `LUMINA_PLAYWRIGHT_PATH` 指定已有的 Playwright 路径。独立调试与材质试验保留在[开发目录](http://127.0.0.1:8766/index.html)。使用插件打包文件的专项页需先运行 `npm run build`。旧稿保留在 `archive/`，用于对照。
 
 ## README 团队工作区
 

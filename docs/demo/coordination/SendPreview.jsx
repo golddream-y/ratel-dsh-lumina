@@ -1,18 +1,20 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { BrandMark } from '../../../src/client/brand/artwork.tsx'
-import { disposeFrameScheduler, installFrameScheduler } from '../../../src/client/core/frame-scheduler.ts'
-import { brandCss } from '../../../src/client/effects/brand.ts'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { SidebarMark } from '../../../src/client/brand/artwork.tsx'
+import { runEffects } from '../../../src/client/core/registry.ts'
+import { installCaret } from '../../../src/client/effects/caret.ts'
 import { installComposer } from '../../../src/client/effects/composer.ts'
 import { installComposerRibbon } from '../../../src/client/effects/composer-ribbon.ts'
 import { installPress } from '../../../src/client/effects/press.ts'
 import { installSendTransfer } from '../../../src/client/effects/send-transfer.ts'
-import { durationCss } from '../../../src/client/style/tokens.ts'
+import { installThinking } from '../../../src/client/effects/thinking.ts'
+import { installToolMotion } from '../../../src/client/effects/tool-motion.ts'
+import { installTypeWave } from '../../../src/client/effects/type-wave.ts'
 import { Choice, Glyph } from './controls.jsx'
+import { ExampleReply } from './ExampleReply.jsx'
 import './send.css'
 
 const examples = ['帮我检查一下报表导出的权限逻辑。', '只读账号也能导出吗？', '再补一个回归测试。', '继续']
-const modes = ['flow', 'liquid', 'off']
-const tokens = brandCss('deepseek') + durationCss()
+const modes = ['flow', 'liquid', 'dissolve', 'ghost', 'off']
 
 // Only the host is simulated. The client adapters observe a real click or
 // keydown and have to correlate it with a local receipt and a visible bubble.
@@ -51,45 +53,39 @@ function createSession() {
   }
 }
 
-function usePreviewEffects(host, themed, motion, mode, dark) {
+function usePreviewEffects(host, themed, motion, config, dark) {
+  const { intensity, thinking, effects } = config
+  const { composerGlow, composerRibbon, press, caret, toolMotion, typeWave, sendTransition } = effects
   // Decoration layers are attached to body, outside the React stage.
   useLayoutEffect(() => {
-    const html = document.documentElement
-    html.dataset.lumina = 'on'
-    html.dataset.luminaIntensity = 'normal'
-    html.dataset.luminaBrand = 'deepseek'
     document.body.toggleAttribute('data-dsh-claude-style', themed)
-    return () => {
-      delete html.dataset.lumina
-      delete html.dataset.luminaIntensity
-      delete html.dataset.luminaBrand
-      delete document.body.dataset.dshClaudeStyle
-    }
+    return () => { delete document.body.dataset.dshClaudeStyle }
   }, [themed])
   useLayoutEffect(() => {
     document.body.dataset.previewTone = dark ? 'dark' : 'light'
     return () => { delete document.body.dataset.previewTone }
   }, [dark])
-  useLayoutEffect(() => {
-    if (!motion) return
-    installFrameScheduler()
-    const edge = installComposer(themed)
-    const ribbon = installComposerRibbon(themed)
-    const press = installPress(host.streaming, 'normal', host, themed)
-    return () => {
-      press()
-      ribbon()
-      edge()
-      disposeFrameScheduler()
-    }
-  }, [host, themed, motion])
-  useLayoutEffect(() => {
-    if (!motion || mode === 'off') return
-    return installSendTransfer(host, mode, 'normal', themed).dispose
-  }, [host, themed, motion, mode])
+  useLayoutEffect(() => runEffects(
+    { master: motion, enabled: id => id === 'thinking' ? thinking !== 'host' : effects[id] },
+    {
+      composerGlow: () => installComposer(themed),
+      composerRibbon: () => installComposerRibbon(themed),
+      press: () => installPress(host.streaming, intensity, host, themed),
+      caret: () => installCaret(),
+      // Both mock skins expose the same native waiting icon slot.
+      thinking: () => installThinking(thinking, false),
+      toolMotion: () => installToolMotion(),
+      typeWave: () => installTypeWave(document, intensity),
+    },
+  ), [host, themed, motion, intensity, thinking, composerGlow, composerRibbon, press, caret, toolMotion, typeWave])
+  // Comparing transfers should not tear down the page's GPU renderer.
+  useLayoutEffect(() => runEffects(
+    { master: motion, enabled: () => sendTransition !== 'off' },
+    { sendTransition: () => installSendTransfer(host, sendTransition, intensity, themed).dispose },
+  ), [host, themed, motion, intensity, sendTransition])
 }
 
-function Welcome({ themed }) {
+function Welcome({ themed, config }) {
   return (
     <h2 className="send-greeting" data-dsh-claude-part={themed ? 'hero-headline' : undefined}>
       {themed ? (
@@ -100,7 +96,7 @@ function Welcome({ themed }) {
         </svg>
       ) : (
         <span data-slot="conversation.hero.brand.mark">
-          <BrandMark size={35} periodic={false} whale="coral-whale" />
+          <SidebarMark size={35} periodic={false} preset={config.master && config.effects.brand ? config.brandMark : 'blue-whale'} />
         </span>
       )}
       {themed ? '今天想做点什么？' : '探索未知之境'}
@@ -108,15 +104,16 @@ function Welcome({ themed }) {
   )
 }
 
-function Conversation({ themed, motion, mode, dark, reset }) {
+function Conversation({ themed, motion, config, dark, reset }) {
   const [host] = useState(createSession)
   const [messages, setMessages] = useState([])
   const [empty, setEmpty] = useState(false)
   const editor = useRef(null)
   const nextExample = useRef(1)
   const scroll = useRef(null)
+  const follow = useRef(true)
   const home = !messages.length
-  usePreviewEffects(host, themed, motion, mode, dark)
+  usePreviewEffects(host, themed, motion, config, dark)
 
   function refill() {
     const input = editor.current
@@ -127,7 +124,15 @@ function Conversation({ themed, motion, mode, dark, reset }) {
   }
   useLayoutEffect(() => { editor.current.textContent = examples[0] }, [])
   useLayoutEffect(() => {
-    if (!home) scroll.current.scrollTop = scroll.current.scrollHeight
+    const thread = scroll.current
+    if (!thread) return
+    follow.current = true
+    thread.scrollTop = thread.scrollHeight
+    const observer = new ResizeObserver(() => {
+      if (follow.current) thread.scrollTop = thread.scrollHeight
+    })
+    observer.observe(thread.lastElementChild)
+    return () => observer.disconnect()
   }, [messages])
   function submit() {
     const text = editor.current.innerText
@@ -146,13 +151,17 @@ function Conversation({ themed, motion, mode, dark, reset }) {
       </div>
       <section className="send-stage" data-composer-seat=""
         data-dsh-claude-part={home && themed ? 'composer-stack composer-hero' : undefined}>
-        {home ? <Welcome themed={themed} /> : (
+        {home ? <Welcome themed={themed} config={config} /> : (
           <div className="send-thread" ref={scroll} data-conversation-content="" data-conversation-scroll=""
-            data-conversation-region="chat" data-conversation-session="preview" role="log" aria-label="已发送的消息">
-            {messages.map(({ id, text }) => (
-              <div key={id} data-chat-node-key={id}>
-                <div className="send-bubble"><span>{text}</span></div>
-              </div>
+            data-conversation-region="chat" data-conversation-session="preview" role="log" aria-label="示例对话"
+            onScroll={({ currentTarget: el }) => { follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24 }}>
+            {messages.map(({ id, text }, index) => (
+              <Fragment key={id}>
+                <div data-chat-node-key={id}>
+                  <div className="send-bubble"><span>{text}</span></div>
+                </div>
+                <ExampleReply id={id} index={index} themed={themed} animate={motion && index === messages.length - 1} />
+              </Fragment>
             ))}
           </div>
         )}
@@ -178,29 +187,30 @@ function Conversation({ themed, motion, mode, dark, reset }) {
   )
 }
 
-export function SendPreview({ motion, skin, theme, dark }) {
-  const [mode, select] = useState(0)
+export function SendPreview({ motion, skin, theme, dark, config, update }) {
+  const { sendTransition, press, composerRibbon } = config.effects
   const [session, restart] = useState(0)
   return (
     <>
-      <style>{tokens}</style>
       <div className="heading">
         <div>
           <h1>新会话与发送</h1>
-          <p>{skin ? '光绸在新会话展开，聚焦输入框后持续流动。' : '聚焦输入框展开玻璃光绸，移开焦点后淡出。'}</p>
+          <p>{!composerRibbon || !motion ? '试发一条消息，查看工具调用和示例回复。'
+            : skin ? '光绸缓慢流动。点进输入框，暖光掠过，光绸随之提亮加速。' : '点进输入框，玻璃光绸提亮加速。移开焦点，光绸变淡，继续缓慢流动。'}</p>
         </div>
         <Choice names={['DSH 默认', 'Claude Style']} value={skin} update={theme} label="外观示意" />
       </div>
       <div className="surface send-surface">
-        <Conversation key={session} themed={!!skin} motion={motion} mode={modes[mode]} dark={dark}
+        <Conversation key={session} themed={!!skin} motion={motion} config={config} dark={dark}
           reset={() => restart(n => n + 1)} />
         <div className="send-controls">
-          <Choice names={['流光', '水滴', '仅按钮']} value={mode} update={select} label="发送效果" />
+          <Choice names={['流光', '水滴', '文字消解', '小幽灵', press ? '仅按钮' : '关闭']} value={modes.indexOf(sendTransition)}
+            update={i => update({ effects: { sendTransition: modes[i] } })} label="发送效果" />
           <p>{!motion ? '动效已暂停，仍可试发消息。' : !skin && !navigator.gpu ? '此浏览器未提供 WebGPU，仍可试发消息。'
-            : mode === 2 ? '只预览按钮边缘的弧光。' : 'Enter 发送，Shift + Enter 换行'}</p>
+            : sendTransition === 'off' && press ? '只预览按钮边缘的弧光。' : 'Enter 发送，Shift + Enter 换行'}</p>
         </div>
       </div>
-      <p className="foot">本地演示 · 消息只在当前页面显示，不会发给模型。</p>
+      <p className="foot">本地演示 · 工具调用和回复均为预设示例，消息不会发给模型。</p>
     </>
   )
 }

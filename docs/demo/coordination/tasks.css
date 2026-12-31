@@ -1,0 +1,127 @@
+.task-demo {
+  container: task-demo / inline-size;
+}
+
+/* The prototype already supplies the heading, team count and view switch. */
+.task-demo [data-lumina-team] .lt-body .lt-intro {
+  display: none;
+}
+.task-demo [data-lumina-team] .lt-body {
+  --lt-clearance: 24px;
+  --lt-gutter: clamp(14px, 3.2cqw, 34px);
+  padding-top: 16px;
+}
+.task-demo .lt-body .lt-empty-tasks {
+  min-height: clamp(320px, 51vh, 500px);
+}
+.task-demo [data-lumina-team] .lt-body .lt-job {
+  gap: 3px;
+  justify-content: start;
+  align-content: center;
+}
+.task-demo .lt-job:only-of-type {
+  max-width: 182px;
+}
+.task-demo [data-lumina-team] .lt-job small[data-phase='blocked'] {
+  color: var(--amber);
+}
+.task-demo .task-owners[data-lumina-team] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px clamp(14px, 3.2cqw, 34px);
+  font-size: 13px;
+  height: auto;
+  color: var(--muted);
+}
+.task-owners button {
+  color: var(--ink);
+  padding: 6px 8px;
+  gap: 7px;
+  border-radius: 9px;
+}
+.task-owners button:hover,
+.task-owners button:focus-visible {
+  background: var(--tint);
+  color: var(--blue);
+}
+.task-demo .task-owners [data-lm-badge] {
+  --lm-icon: 24px;
+}
+.task-owners button > svg {
+  transform: rotate(-45deg);
+  width: 14px;
+  color: var(--muted);
+}
+@container task-demo (max-width: 740px) {
+  .task-demo .track {
+    padding: 14px 4px;
+  }
+  .task-demo .track button {
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .task-demo .track button:not(:last-child)::after {
+    display: none;
+  }
+  .task-demo .task-owners[data-lumina-team] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(114px, 1fr));
+    column-gap: 4px;
+  }
+  .task-owners > span {
+    grid-column: 1 / -1;
+  }
+  .task-owners button {
+    justify-content: start;
+    padding-inline: 0;
+  }
+}
+
+.task-actions {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.task-demo .lt-diagram {counter-reset: job}
+.task-demo .lt-job strong::before {
+  counter-increment: job;
+  content: counter(job, decimal-leading-zero);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 480;
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+.task-demo .lt-diagram svg .release-light {
+  pointer-events: none;
+  stroke: var(--blue);
+  stroke-dasharray: 36 120;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--blue));
+}
+.task-demo .lt-diagram .lt-job[aria-pressed=true] {
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.task-demo [data-lumina-team] .lt-body .lt-job small[data-phase=ready] {
+  color: var(--green);
+}
+@container task-demo (min-width: 900px) {
+  .task-demo [data-lumina-team] .lt-split {grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); gap: 24px}
+  .task-demo [data-lumina-team] .lt-split [data-team-graph] {padding-top: 60px}
+}
+@container task-demo (max-width: 475px) {
+  .task-demo .lt-job strong::before {display:none}
+  .task-demo .track button {font-size:11px}
+}
+@media (max-width: 620px) {
+  .task-actions {width:100%;justify-content:space-between;margin-top:16px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .release-light {display:none}
+}

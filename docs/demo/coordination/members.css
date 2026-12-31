@@ -1,0 +1,163 @@
+.members-demo {
+  container: members-demo / inline-size;
+}
+.members-panes {
+  display: grid;
+  grid-template-columns: clamp(350px, 43%, 460px) minmax(0, 1fr);
+  grid-template-rows: clamp(480px, 63vh, 640px);
+}
+
+/* Member relationships have a dedicated scene. Keep the Board's own
+   directory, search, assignment details and delegation path together. */
+.members-panes .lt-body :is([data-lumina-atlas], [data-lm-family]),
+.members-panes .lt-body .lt-heading:not(:has(.lt-all)) {
+  display: none;
+}
+.members-panes > [data-lumina-team] {
+  --lt-clearance: 14px;
+  --dsw-alias-state-warn-primary: var(--amber);
+  scrollbar-width: thin;
+}
+.members-panes [data-lumina-team] .lt-body .lt-intro {
+  padding-block: 20px 0;
+}
+.members-panes [data-lumina-team] .lt-body .lt-title h1 {
+  font-size: 17px;
+}
+.members-panes [data-lumina-team] .lt-body .lt-title h1 span:first-child {
+  display: none;
+}
+.members-panes [data-lumina-team] .lt-body .lt-title h1 span + span {
+  display: inline;
+}
+.members-panes [data-lumina-team] .lt-body [data-team-graph] {
+  padding-block: 0 6px;
+  margin-top: -24px;
+  border-bottom: 1px solid var(--line);
+}
+.members-panes [data-lumina-team] .lt-body .lt-find {
+  justify-content: flex-end;
+}
+.members-panes [data-lumina-team] .lt-body .lt-summary {
+  justify-content: flex-start;
+}
+.members-panes [data-lumina-team] .lt-body .lt-heading {
+  margin-top: 0;
+}
+.member-thread {
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 22px clamp(20px, 4cqw, 44px) 26px;
+  background: color-mix(in srgb, var(--soft) 65%, var(--paper));
+  border-inline-start: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.member-thread:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.member-toolbar,
+.member-caption,
+.member-caption small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.member-toolbar {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 26px;
+}
+.member-toolbar svg {
+  transform: rotate(180deg);
+}
+.member-exchange {
+  margin-block: auto;
+  padding-block: 28px;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.member-exchange [data-playing='true'] {
+  animation: enter .24s ease-out;
+}
+.member-request {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  margin: 0 0 34px auto;
+  max-width: 85%;
+}
+.member-request small,
+.member-caption small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.member-request span {
+  background: color-mix(in srgb, var(--blue) 10%, var(--paper));
+  padding: 11px 16px;
+  border-radius: 16px 16px 4px 16px;
+}
+.member-exchange .member-answer[data-lumina-team] {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: transparent;
+  height: auto;
+  overflow: visible;
+  line-height: inherit;
+}
+.member-exchange .member-answer [data-lm-badge] {
+  --lm-icon: 33px;
+}
+.member-caption {
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+.member-caption small {
+  gap: 6px;
+}
+.member-caption [data-state='running'] { color: var(--blue); }
+.member-caption [data-state='done'] { color: var(--green); }
+.member-caption [data-state='question'] { color: var(--amber); }
+.member-caption small::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.member-answer p {
+  color: var(--ink);
+  padding-top: 6px;
+}
+.member-locate {
+  margin-inline-start: auto;
+  padding-block: 6px;
+  text-align: end;
+}
+@container members-demo (max-width: 730px) {
+  .members-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(315px, 48vh, 460px) auto;
+  }
+  .member-thread {
+    border-inline-start: none;
+    border-top: 1px solid var(--line);
+    padding-block: 16px;
+  }
+  .member-exchange {
+    padding-block: 14px;
+    font-size: 14px;
+  }
+  .member-request {
+    margin-bottom: 20px;
+  }
+}
+@container members-demo (max-width: 320px) {
+  .members-panes [data-lumina-team] .lt-body [data-team-graph] {
+    margin-top: 0;
+  }
+}

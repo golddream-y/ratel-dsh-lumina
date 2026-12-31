@@ -1,5 +1,6 @@
 export function Glyph({ name }) {
   const paths = {
+    chevron: 'm6 9 6 6 6-6',
     play: 'M7 4 20 12 7 20Z',
     pause: 'M8 5v14M16 5v14',
     reset: 'M4 5v6h6M4 11a8 8 0 1 1 2 7',

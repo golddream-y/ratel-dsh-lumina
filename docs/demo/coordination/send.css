@@ -142,7 +142,7 @@ main:has(.send-surface) {
   overflow-wrap: anywhere;
   caret-color: var(--accent);
 }
-.send-input [data-composer-input]:empty::before {
+.send-input:not([data-lumina-transfer], [data-lumina-layout-handoff]) [data-composer-input]:empty::before {
   content: attr(data-placeholder);
   pointer-events: none;
   color: var(--muted);
@@ -168,12 +168,43 @@ main:has(.send-surface) {
   scrollbar-width: thin;
   padding: 16px 0 26px;
 }
-.send-thread > div {
+.send-thread > [data-chat-node-key] {
   display: flex;
   justify-content: flex-end;
 }
-.send-thread > div + div {
-  margin-top: 20px;
+.send-answer:not(:empty) {
+  padding: 17px 6px 4px;
+}
+.send-answer + div {
+  margin-top: 22px;
+}
+.send-answer p {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.send-wait > span, .send-read {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.send-wait > span > span:first-child {
+  color: var(--accent);
+}
+.send-read > span, .send-read > span svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.send-read code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
 }
 .send-bubble {
   border-radius: 18px;
@@ -188,6 +219,17 @@ main:has(.send-surface) {
   border-top: 1px solid var(--line);
   padding: 14px 26px;
   font-size: 13px;
+  flex-wrap: wrap;
+}
+.send-controls .choice {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.send-controls .choice button {
+  padding-inline: clamp(8px, 1.3vw, 17px);
+}
+@media (max-width: 960px) {
+  .send-controls { justify-content: center; padding-inline: 14px; }
 }
 @media (max-width: 620px) {
   main:has(.send-surface) { padding-block: 20px 12px; }
@@ -200,6 +242,6 @@ main:has(.send-surface) {
   .send-input, .send-thread { width: 92%; }
   .send-input { padding: 12px 10px 10px 14px; font-size: 14px; }
   .send-controls .choice { width: 100%; }
-  .send-controls .choice button { padding-inline: 6px; }
+  .send-controls .choice button { padding-inline: 4px; font-size: 12px; }
   .send-desk[data-skin='blue'][data-phase='hero'] .send-stage { padding-bottom: 28px; }
 }

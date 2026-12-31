@@ -5,7 +5,7 @@
 
 # Ratel Lumina · 流光
 
-[English](README.md) · 中文 &nbsp; | &nbsp; [安装与更新](#安装与更新) · [设置](#设置) · [更新记录](CHANGELOG.md)
+[English](README.md) · 中文 &nbsp; | &nbsp; [在线体验](https://golddream-y.github.io/ratel-dsh-lumina/) · [安装与更新](#安装与更新) · [设置](#设置) · [更新记录](CHANGELOG.md)
 
 [![npm 软件包](assets/brand/npm-package.svg)](https://www.npmjs.com/package/@ratel-works/dsh-lumina) [![MIT 许可](assets/brand/license-mit.svg)](LICENSE)
 
@@ -45,7 +45,7 @@
 
 ## 让开发变得更有趣
 
-在 DSH 默认主题下，点进新会话的输入框，玻璃光绸沿底边舒展。移开焦点，它就慢慢淡出。启用 Claude Style 后，光绸在打开新会话时出现，聚焦时流动，失焦后静静停驻。
+在[新会话原型](https://golddream-y.github.io/ratel-dsh-lumina/#send)里，DSH 默认主题和 Claude Style 都有一抹淡淡的光绸，流动得很慢。点进输入框，光绸变亮、加速。使用 Claude Style 时，还会有一道暖光沿绸面掠过。移开焦点，光绸又恢复轻缓的节奏。
 
 <p align="center">
   <picture>
@@ -54,27 +54,29 @@
   </picture>
 </p>
 
-按回车或点击发送，按钮边缘亮起一道弧光，一缕细光从输入框掠入消息。你可以单独关闭发送转场，保留按钮反馈。
+按回车或点击发送，一缕细光从输入框掠入消息，按钮边缘亮起一道弧光。如果首条消息发出时输入框向下移动，按钮只在原位轻轻一亮。你可以单独关闭发送转场，保留按钮反馈。
 
 等待回复时，思考图标默认显示「心流」。在「会话与页面 → 思考动效」中，也可以选择「凝光」或「跟随宿主」。启用 Claude Style 时，Lumina 会保留主题的品牌和输入框样式。
 
 配色、动效强度和发送转场都可以单独调整。Lumina 不修改模型、请求或消息内容。审批、发消息和停止任务仍由 DSH 处理。
 
-<details>
-<summary>在本地试试这些场景</summary>
+## 在线体验
 
-在仓库根目录运行以下命令。原型使用示例数据，无需登录 DSH。
+原型使用示例数据，无需登录 DSH。
+
+- **团队协作** · [成员关系](https://golddream-y.github.io/ratel-dsh-lumina/#team) · [成员分工](https://golddream-y.github.io/ratel-dsh-lumina/#members) · [任务依赖](https://golddream-y.github.io/ratel-dsh-lumina/#tasks)
+- **会话体验** · [会话状态](https://golddream-y.github.io/ratel-dsh-lumina/#sessions) · [新会话与发送](https://golddream-y.github.io/ratel-dsh-lumina/#send) · [思考动效](https://golddream-y.github.io/ratel-dsh-lumina/#thinking) · [工具执行](https://golddream-y.github.io/ratel-dsh-lumina/#tools) · [逐字回复](https://golddream-y.github.io/ratel-dsh-lumina/#reply)
+- **界面与外观** · [首屏入场](https://golddream-y.github.io/ratel-dsh-lumina/#entrance) · [面板与浮层](https://golddream-y.github.io/ratel-dsh-lumina/#surfaces) · [动效设置](https://golddream-y.github.io/ratel-dsh-lumina/#settings)
+
+<details>
+<summary>在本地运行原型</summary>
+
+在仓库根目录运行以下命令，然后打开[本地原型](http://127.0.0.1:8766/coordination.html)。
 
 ```sh
 npm install
 node tools/serve-motion.mjs
 ```
-
-服务启动后，打开下面的页面。
-
-- [团队工作区](http://127.0.0.1:8766/team-board.html) · 选中「回归测试」，点 ↗ 查看示例会话，点「查看全部」恢复全员视图。
-- [会话侧栏](http://127.0.0.1:8766/sidebar-motion.html) · 切换会话状态，折叠工作区查看汇总。
-- [新会话与发送](http://127.0.0.1:8766/coordination.html#send) · 切换 DSH 默认主题和 Claude Style，按回车发送示例，或选择「仅按钮」单看弧光。
 
 </details>
 
