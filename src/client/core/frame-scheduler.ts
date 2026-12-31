@@ -3,7 +3,7 @@ import { renderBudget } from './performance.ts'
 import { prefersReducedMotion, watchReducedMotion } from './motion.ts'
 import { panelMotionBusy } from './render-activity.ts'
 
-type Kind = 'background' | 'interaction'
+type Kind = 'background' | 'interaction' | 'ribbon-idle'
 type Pending = { callback: FrameRequestCallback; kind: Kind }
 const pending = new Map<number, Pending>()
 let serial = 0, frame = 0, listening = false
@@ -58,7 +58,9 @@ function flush(now: number) {
   for (const [id, task] of [...pending]) {
     if (!pending.has(id)) continue
     const budget = renderBudget()
-    const fps = task.kind === 'interaction' ? budget.interactionFps : Math.min(budget.backgroundFps, panelMotionBusy(now) ? 30 : Infinity)
+    const fps = task.kind === 'interaction' ? budget.interactionFps
+      : task.kind === 'ribbon-idle' ? budget.ribbonIdleFps
+      : Math.min(budget.backgroundFps, panelMotionBusy(now) ? 30 : Infinity)
     const interval = 1000 / fps, previous = last.get(task.callback)
     if (previous !== undefined && now - previous < interval - .1) continue
     pending.delete(id)

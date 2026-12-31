@@ -9,11 +9,7 @@ import type { RibbonBox } from './composer-ribbon-bounds.ts'
 import { ribbonViewport, type RibbonViewport } from './composer-ribbon-bounds.ts'
 import { createRibbonRenderer, type RibbonRenderer } from './composer-ribbon-renderer.ts'
 
-function sameBox(a: RibbonBox | undefined | null, b: RibbonBox) {
-  return !!a && a.x===b.x && a.y===b.y && a.width===b.width && a.height===b.height
-}
-
-/** Claude's new-session dashboard can be visible before its editor gets focus. */
+/** Reveal once, then vary the speed of the same surface with composer focus. */
 export function installComposerRibbon(themed = false): () => void {
   if(typeof ResizeObserver === 'undefined') return ()=>{}
   const canvas=document.createElement('canvas')
@@ -25,14 +21,16 @@ export function installComposerRibbon(themed = false): () => void {
   let scene: ReturnType<typeof composerRibbonScene>=null
   let box: RibbonBox={x:0,y:0,width:0,height:0}
   let bounds:RibbonViewport|null=null
-  let width=0,height=0,raf=0,updateFrame=0,last=0,stopTimer: ReturnType<typeof setTimeout>|undefined
-  let disposed=false,visible=false,phase=0,sessionKey: string|undefined
+  let width=0,height=0,raf=0,updateFrame=0,last=0
+  let disposed=false,phase=0,sessionKey: string|undefined
   let renderer: RibbonRenderer | null=null, initializing=false, unavailable=false
   let generation=0, dark=false, blurred=false, resting=false
+  const idleOpacity = themed ? RIBBON_FLOW.claudeIdleOpacity : RIBBON_FLOW.glassIdleOpacity
+  let activity=1, age=0, focusedAt: number | undefined
   let anchors: Element[]=[]
   const releaseRenderer=()=>{
-    generation++;stop();clearTimeout(stopTimer);stopTimer=undefined
-    visible=false;last=0;canvas.style.opacity='0'
+    generation++;stop()
+    last=0;focusedAt=undefined;canvas.style.opacity='0'
     renderer?.dispose();renderer=null;canvas.remove()
   }
   const initialize=()=>{
@@ -52,33 +50,30 @@ export function installComposerRibbon(themed = false): () => void {
     }).catch(()=>{initializing=false;if(attempt===generation) fail();else schedule()})
   }
   const stop=()=>{cancelMotionFrame(raf);raf=0}
-  const draw=(now:number)=>{
+  const queueDraw=()=>{
+    if (!raf && !disposed && !unavailable && renderer) {
+      raf=requestMotionFrame(draw, resting && activity===0 ? 'ribbon-idle' : 'background')
+    }
+  }
+  function draw(now:number) {
     raf=0
     if(disposed || blurred || document.hidden || prefersReducedMotion()) { stop();return }
-    {
-      const elapsed=last?Math.min(60,now-last):0
-      phase+=elapsed/1000;last=now
-      if(bounds) renderer?.render(width,height,box,phase,true,bounds,dark)
-    }
-    // Keep the fully revealed surface. Resume at this same phase on focus.
-    if(resting && phase>=RIBBON_FLOW.reveal) {last=0;return}
-    if(!disposed && !unavailable && renderer) raf=requestMotionFrame(draw, 'background')
+    // Keep elapsed time at the lower idle frame rate, but never catch up a long stall.
+    const limit = activity===0 ? 1.5/renderBudget().ribbonIdleFps : .06
+    const dt = last ? Math.min(limit, (now-last)/1000) : 0
+    last=now
+    age+=dt
+    if (!resting) activity=Math.min(1, activity+dt/RIBBON_FLOW.accelerate)
+    else if (phase>=RIBBON_FLOW.reveal) activity=Math.max(0, activity-dt/RIBBON_FLOW.decelerate)
+    const eased=activity*activity*(3-2*activity)
+    phase+=dt*(RIBBON_FLOW.idleSpeed+(1-RIBBON_FLOW.idleSpeed)*eased)
+    // The reflection follows real elapsed time, even while the surface accelerates.
+    const sweep = focusedAt === undefined ? undefined
+      : Math.min(1, (age-focusedAt)/Math.max(RIBBON_FLOW.focusSweep, RIBBON_FLOW.reveal-focusedAt))
+    if(bounds) renderer?.render(width,height,box,phase,true,bounds,dark,sweep)
+    queueDraw()
   }
   const resize=new ResizeObserver(()=>schedule())
-  const setVisible=(next:boolean,redraw=false)=>{
-    if(next&&!renderer) {initialize();return}
-    const opacity=next ? (resting ? '0.72' : '1') : '0'
-    if(canvas.style.opacity!==opacity) canvas.style.opacity=opacity
-    if(visible===next) {
-      if(next && !raf && (!resting || phase<RIBBON_FLOW.reveal || redraw)) raf=requestMotionFrame(draw,'background')
-      return
-    }
-    visible=next;clearTimeout(stopTimer);stopTimer=undefined
-    if(next) { if(!raf){last=0;raf=requestMotionFrame(draw, 'background')} }
-    else stopTimer=setTimeout(()=>{
-      if(!visible) releaseRenderer()
-    },460)
-  }
   function update() {
     updateFrame=0
     if(disposed||unavailable) return
@@ -89,24 +84,26 @@ export function installComposerRibbon(themed = false): () => void {
     if(blurred || document.hidden) {stop();last=0;return}
     const key=currentHeroSession()
     if(key!==sessionKey || next.card!==scene?.card || next.mark!==scene?.mark) {
-      phase=0;last=0;sessionKey=key
+      phase=0;age=0;activity=1;last=0;focusedAt=undefined;sessionKey=key
     }
     if(next.card!==scene?.card || next.area!==scene?.area) {
       resize.disconnect();anchors=[];resize.observe(next.card);resize.observe(next.area)
     }
     scene=next
     const focused=next.card.contains(document.activeElement)
-    resting=themed && !focused
-    if((!themed && !focused) || !composerRibbonReady(next)) {
-      if(visible) setVisible(false)
-      else if(!stopTimer && (renderer || canvas.isConnected)) releaseRenderer()
+    // Promote the next frame immediately, without waiting for the idle interval.
+    if (resting && focused) {stop();last=0}
+    resting=!focused
+    if (themed && focused) focusedAt ??= age
+    else focusedAt=undefined
+    if(!composerRibbonReady(next)) {
+      if(renderer || canvas.isConnected) releaseRenderer()
       return
     }
     const card=next.card.getBoundingClientRect()
     width=innerWidth
     height=innerHeight
     if(width<10 || height<10 || card.width<10 || card.height<10) {releaseRenderer();return}
-    const oldBox=box, oldBounds=bounds, oldDark=dark
     box={x:card.left,y:card.top,width:card.width,height:card.height}
     const desk=next.area.getBoundingClientRect()
     const gap=themed && card.bottom > desk.bottom - card.height ? claudeHeroGap(next.card) : undefined
@@ -122,13 +119,14 @@ export function installComposerRibbon(themed = false): () => void {
     if(!bounds || card.bottom<=0 || card.top>=height || card.right<=0 || card.left>=width) {releaseRenderer();return}
     const dpr=Math.min(devicePixelRatio||1,renderBudget().ribbonDpr,Math.sqrt(renderBudget().ribbonPixels/(bounds.width*bounds.height)))
     const bw=Math.max(1,Math.floor(bounds.width*dpr)),bh=Math.max(1,Math.floor(bounds.height*dpr))
-    const resized=canvas.width!==bw || canvas.height!==bh
-    if(resized) {canvas.width=bw;canvas.height=bh}
+    if(canvas.width!==bw || canvas.height!==bh) {canvas.width=bw;canvas.height=bh}
     if(!canvas.isConnected) document.body.append(canvas)
-    const tinted=renderer?.refreshPalette?.()
+    renderer?.refreshPalette?.()
     if(!placeViewportOverlay(canvas,bounds)) {releaseRenderer();return}
-    setVisible(true,resting && (!!tinted || resized || dark!==oldDark || !sameBox(oldBox,box)
-      || !sameBox(oldBounds,bounds) || !sameBox(oldBounds?.frame,bounds.frame)))
+    if(!renderer) {initialize();return}
+    const opacity=resting ? String(idleOpacity) : '1'
+    if(canvas.style.opacity!==opacity) canvas.style.opacity=opacity
+    queueDraw()
   }
   function schedule() {if(!disposed && !updateFrame) updateFrame=requestAnimationFrame(update)}
   const observer=new MutationObserver(records=>{

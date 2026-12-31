@@ -15,6 +15,18 @@ beforeEach(() => {
 })
 afterEach(() => { disposeFrameScheduler(); setRenderBudget('balanced'); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('shared rendering scheduler', () => {
+  it('limits an unfocused ribbon separately and promotes the same callback on focus', () => {
+    let count = 0
+    let idle = true
+    const draw = () => { count++; requestMotionFrame(draw, idle ? 'ribbon-idle' : 'background') }
+    requestMotionFrame(draw, 'ribbon-idle')
+    for (let i = 0; i <= 120; i++) tick(i * 1000 / 60)
+    expect(count).toBe(17)
+    idle = false
+    for (let i = 121; i <= 180; i++) tick(i * 1000 / 60)
+    expect(count).toBeGreaterThan(50)
+    expect(native.size).toBe(1)
+  })
   it('uses one native callback and keeps separate 40 / 60 fps budgets', () => {
     let background = 0, interaction = 0
     const bg = () => { background++; requestMotionFrame(bg, 'background') }

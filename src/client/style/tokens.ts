@@ -145,7 +145,11 @@ export const SILK_PALETTE = {
 } as const
 
 /** Page ribbon reveal and downstream energy transport, in seconds. */
-export const RIBBON_FLOW = { reveal: 1.65, period: 40 } as const
+export const RIBBON_FLOW = {
+  reveal: 1.65, period: 40, focusSweep: .9,
+  accelerate: .45, decelerate: .7, idleSpeed: .14,
+  glassIdleOpacity: .36, claudeIdleOpacity: .5,
+} as const
 
 /** Finite navigation transitions share one duration source; no background loop. */
 export const SURFACE_MOTION_DURATIONS = {

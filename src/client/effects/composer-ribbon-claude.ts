@@ -8,8 +8,9 @@ const vertex = `#version 300 es
 precision highp float;
 uniform vec4 frame;
 uniform float phase;
+uniform float sweep;
 out vec4 fold;
-out vec3 sheen;
+out vec4 sheen;
 flat out float layer;
 void main() {
   float x = float(gl_VertexID / 2) / ${RIBBON_GLASS.columns}.0;
@@ -24,7 +25,10 @@ void main() {
   float halfWidth = (.028 + .083*roll*roll) * (1.-.33*abs(n));
   float light = 14.*x - phase*5. + n*.8;
   fold = vec4(x, side*(halfWidth+.046), halfWidth, roll);
-  sheen = vec3(sin(turn+.45), .5+.5*cos(light), .5+.5*cos(16.*x-phase*7.-n));
+  // A single moving reflection, slightly staggered across the three folds.
+  float offset = x - mix(-.16, 1.16, sweep) + .046*n + .018*roll;
+  float flash = sweep < 1. ? 1.-smoothstep(.008, .17, abs(offset)) : 0.;
+  sheen = vec4(sin(turn+.45), .5+.5*cos(light), .5+.5*cos(16.*x-phase*7.-n), flash);
   layer = n;
   vec2 p = frame.xy + vec2(x, y + fold.y)*frame.zw;
   gl_Position = vec4(2.*p.x-1., 1.-2.*p.y, 0., 1.);
@@ -33,7 +37,7 @@ void main() {
 const fragment = `#version 300 es
 precision highp float;
 in vec4 fold;
-in vec3 sheen;
+in vec4 sheen;
 flat in float layer;
 uniform vec3 clay;
 uniform float dark;
@@ -65,10 +69,13 @@ void main() {
   vec3 body = mix(clay*vec3(1.07,.83,.78),ink,shadow*(.81-.17*layer));
   vec3 gold = sqrt(clay)*vec3(1.13,1.09,.83);
   vec3 dye = mix(body,gold,.36*sheen.z+.18*dark);
+  float glow = sheen.w*(.58+.42*front);
+  dye = mix(dye,mix(clay,gold,.42),glow*.84);
+  gleam += glow*(.64*strip+.44*lip+.32*centre);
   vec3 tint = mix(dye, vec3(1.), min(1.,gleam));
-  float density = (pigment + .17*gleam) * (.6+.4*front);
+  float density = (pigment + .17*gleam + glow*(.15+.27*centre)) * (.6+.4*front);
   float halo = lobe(max(0.,abs(fold.y)-fold.z),.019);
-  float alpha = density*edge + .045*halo*(.35+sheen.y);
+  float alpha = density*edge + halo*(.045*(.35+sheen.y)+.08*glow);
   float fade = smoothstep(.01,.21,x)*(1.-smoothstep(.78,1.,x));
   fade *= 1.-smoothstep(reveal-.35,reveal,x);
   vec2 delta = abs(gl_FragCoord.xy-card.xy)-card.zw;
@@ -112,6 +119,7 @@ export function createClaudeRibbon(canvas: HTMLCanvasElement, failed: () => void
     const uniform = (name: string) => gl.getUniformLocation(program, name)
     const frame = uniform('frame'), phase = uniform('phase'), dark = uniform('dark')
     const tint = uniform('clay'), reveal = uniform('reveal'), card = uniform('card')
+    const sweep = uniform('sweep')
     canvas.addEventListener('webglcontextlost', lost)
     canvas.style.color = 'var(--dsw-alias-brand-primary, var(--lumina-brand-deepseek))'
     let lastColor = ''
@@ -125,7 +133,7 @@ export function createClaudeRibbon(canvas: HTMLCanvasElement, failed: () => void
         if (rgb) gl.uniform3f(tint, Number(rgb[1])/255, Number(rgb[2])/255, Number(rgb[3])/255)
         return !!rgb
       },
-      render(_width, _height, box, time, maskCard, bounds, isDark) {
+      render(_width, _height, box, time, maskCard, bounds, isDark, progress = 1) {
         if (disposed || !bounds) return
         const { width, height, x, y, frame: f } = bounds
         const sx = canvas.width / width, sy = canvas.height / height
@@ -136,6 +144,7 @@ export function createClaudeRibbon(canvas: HTMLCanvasElement, failed: () => void
           maskCard ? box.width*sx/2 : -8, maskCard ? box.height*sy/2 : -8)
         gl.uniform1f(phase, (time % RIBBON_FLOW.period) / RIBBON_FLOW.period * 2 * Math.PI)
         gl.uniform1f(reveal, Math.min(1, time / RIBBON_FLOW.reveal) * 1.35)
+        gl.uniform1f(sweep, progress)
         gl.uniform1f(dark, isDark ? 1 : 0)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2*(RIBBON_GLASS.columns+1), 3)
       },

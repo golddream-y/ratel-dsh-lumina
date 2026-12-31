@@ -4,7 +4,7 @@ import type { RibbonBox, RibbonViewport } from './composer-ribbon-bounds.ts'
 
 export interface RibbonRenderer {
   refreshPalette?(): boolean
-  render(width: number, height: number, box: RibbonBox, time: number, maskCard?: boolean, bounds?: RibbonViewport, dark?: boolean): void
+  render(width: number, height: number, box: RibbonBox, time: number, maskCard?: boolean, bounds?: RibbonViewport, dark?: boolean, sweep?: number): void
   dispose(): void
 }
 

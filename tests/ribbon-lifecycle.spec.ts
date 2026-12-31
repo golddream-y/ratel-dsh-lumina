@@ -27,52 +27,79 @@ beforeEach(() => {
 })
 afterEach(()=>{dispose();dispose=()=>{};vi.restoreAllMocks();vi.unstubAllGlobals();document.body.innerHTML='';Object.defineProperty(document,'hidden',{configurable:true,value:false})})
 
-it('reveals the themed home without focus, holds one idle frame and resumes in place', async () => {
-  const gpu = { ...renderer(), refreshPalette: vi.fn(() => false) }
+it.each([true, false])('drifts before focus, accelerates and eases back without a restart (themed %s)', async themed => {
+  const gpu = renderer()
   const input = document.querySelector('input')!
   input.blur()
   fixture.create.mockResolvedValue(gpu)
-  dispose = installComposerRibbon(true)
+  dispose = installComposerRibbon(themed)
   await settle()
   const canvas = document.querySelector<HTMLCanvasElement>('.lumina-composer-ribbon')!
-  expect(canvas.style.opacity).toBe('0.72')
+  const idle = themed ? '0.5' : '0.36'
+  expect(canvas.style.opacity).toBe(idle)
   expect(document.activeElement).not.toBe(input)
-  const tick = (now: number) => {
+  let now = 0
+  const tick = (ms = 50) => {
+    now += ms
     const batch = [...fixture.pending.values()]
+    expect(batch).toHaveLength(1)
     fixture.pending.clear()
-    batch.forEach(fn => fn(now))
+    batch[0]!(now)
+    return gpu.render.mock.lastCall![3] as number
   }
-  for (let i = 1; i <= 45; i++) tick(i * 50)
-  const time = gpu.render.mock.lastCall![3]
-  expect(time).toBeGreaterThan(0)
-  expect(fixture.pending.size).toBe(0)
-  document.body.append(document.createElement('span'))
-  await settle()
-  expect(fixture.pending.size).toBe(0)
-  gpu.refreshPalette.mockReturnValueOnce(true)
-  window.dispatchEvent(new Event('resize'))
-  await settle()
-  expect(fixture.pending.size).toBe(1)
-  tick(2500)
-  expect(fixture.pending.size).toBe(0)
+  const sweep = () => gpu.render.mock.lastCall![7]
+  for (let i = 0; i < 54; i++) tick()
+  const start = tick(125)
+  const slow = tick(125)
+  expect(slow-start).toBeCloseTo(.14*.125, 5)
+  expect(sweep()).toBeUndefined()
+
   input.focus()
   await settle()
   expect(canvas.style.opacity).toBe('1')
-  tick(3000)
-  expect(gpu.render.mock.lastCall![3]).toBe(time)
-  tick(3050)
-  expect(gpu.render.mock.lastCall![3]).toBeGreaterThan(time)
+  expect(tick()).toBe(slow)
+  expect(sweep()).toBe(themed ? 0 : undefined)
+  const accelerating = tick()
+  expect(accelerating-slow).toBeGreaterThan(.14*.05)
+  expect(accelerating-slow).toBeLessThan(.05)
+  const progress = sweep()
+  window.dispatchEvent(new Event('resize'))
+  await settle()
+  tick()
+  if (themed) expect(sweep()).toBeGreaterThan(progress)
+  for (let i = 0; i < 20; i++) tick()
+  const full = tick()
+  expect(tick()-full).toBeCloseTo(.05, 5)
+  expect(sweep()).toBe(themed ? 1 : undefined)
+
+  window.dispatchEvent(new Event('blur'))
+  expect(fixture.pending.size).toBe(0)
+  window.dispatchEvent(new Event('focus'))
+  await settle()
+  expect(tick(5000)).toBeCloseTo(full+.05, 5)
+  expect(sweep()).toBe(themed ? 1 : undefined)
   input.blur()
   await settle()
-  tick(3100)
-  expect(fixture.pending.size).toBe(0)
-  expect(canvas.style.opacity).toBe('0.72')
+  expect(canvas.style.opacity).toBe(idle)
+  for (let i = 0; i < 16; i++) tick()
+  const resting = tick(125)
+  expect(tick(125)-resting).toBeCloseTo(.14*.125, 5)
+  input.focus()
+  await settle()
+  tick()
+  expect(sweep()).toBe(themed ? 0 : undefined)
+  tick()
+  input.blur()
+  await settle()
+  tick()
+  expect(sweep()).toBeUndefined()
   expect(fixture.create).toHaveBeenCalledTimes(1)
   fixture.scene = null
   window.dispatchEvent(new Event('resize'))
   await settle()
   expect(gpu.dispose).toHaveBeenCalledTimes(1)
   expect(canvas.isConnected).toBe(false)
+  expect(fixture.pending.size).toBe(0)
 })
 
 it('switches the material with the appearance and does not read its palette from the draw loop', async () => {
@@ -162,26 +189,4 @@ it('pauses on window blur, resumes once, and releases the device when the hero e
   expect(gpu.dispose).toHaveBeenCalledTimes(1)
   expect(fixture.pending.size).toBe(0)
   expect(document.querySelector('.lumina-composer-ribbon')).toBeNull()
-})
-
-it('does not allocate for an idle editor and frees the glass textures after fading', async () => {
-  vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
-  try {
-    const gpu=renderer(), input=document.querySelector('input')!
-    fixture.create.mockResolvedValue(gpu)
-    input.blur()
-    dispose=installComposerRibbon()
-    await settle()
-    expect(fixture.create).not.toHaveBeenCalled()
-    input.focus()
-    await settle()
-    expect(fixture.pending.size).toBe(1)
-    input.blur()
-    await settle()
-    vi.advanceTimersByTime(500)
-    await settle()
-    expect(gpu.dispose).toHaveBeenCalledTimes(1)
-    expect(fixture.pending.size).toBe(0)
-    expect(document.querySelector('.lumina-composer-ribbon')).toBeNull()
-  } finally { vi.useRealTimers() }
 })

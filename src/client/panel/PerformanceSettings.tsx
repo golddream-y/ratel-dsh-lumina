@@ -66,7 +66,7 @@ export function PerformanceSettings({ value, disabled, onChange, t, bare = false
         <dl>
           <dt>{t('performanceFrames')}</dt><dd>{b.backgroundFps} / {b.interactionFps} fps</dd>
           <dt>{t('performanceGalaxy')}</dt><dd>{b.stars} {t('performanceStars')} · {b.filaments} {t('performanceLines')} · {b.cloudResolution} {t('performanceCloudResolution')} · {b.cloudSteps} {t('performanceCloudSteps')} · DPR ≤ {b.galaxyDpr}</dd>
-          <dt>{t('performanceRibbon')}</dt><dd>DPR ≤ {b.ribbonDpr} · {(b.ribbonPixels / 1_000_000).toFixed(1)} MP · MSAA {RIBBON_GLASS.samples}× · {RIBBON_GLASS.columns} × {RIBBON_GLASS.rows}</dd>
+          <dt>{t('performanceRibbon')}</dt><dd>{t('performanceRibbonIdle')} ≤ {b.ribbonIdleFps} fps · DPR ≤ {b.ribbonDpr} · {(b.ribbonPixels / 1_000_000).toFixed(1)} MP · MSAA {RIBBON_GLASS.samples}× · {RIBBON_GLASS.columns} × {RIBBON_GLASS.rows}</dd>
           <dt>{t('performanceEntrance')}</dt><dd>≤ {b.heroParticles} {t('performanceStars')} · DPR ≤ {b.heroDpr}</dd>
         </dl>
         <p className="lumina-row-hint">{t('performanceScope')}</p>
