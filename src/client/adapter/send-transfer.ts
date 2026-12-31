@@ -1,7 +1,7 @@
 /** Read-only public-service bridge. No submission methods or private stores. */
 import { cssSelector, queryTarget } from './selector.ts'
 import { compactText, conversationRoot, isScrollNavigation, pendingEchoes, sendControl, themedEcho, userNode, userTextRoot } from './targets.ts'
-import { snapshotGlyphs, type GlyphSnapshot } from './glyphs.ts'
+import { snapshotGlyphs, type GlyphSnapshot, type SourceLayout } from './glyphs.ts'
 import { prefersReducedMotion } from '../core/motion.ts'
 import { reportTransferStatus } from '../core/transfer-status.ts'
 
@@ -76,6 +76,7 @@ export function nodeForRequest(chat: ChatSnapshot | undefined, requestId: string
 export function installTransferBridge(
   services: TransferServices,
   start: (request: TransferRequest) => (() => void) | null,
+  sourceLayout: SourceLayout = 'glyphs',
 ): TransferBridge {
   const sessions = services.sessions, conversation = services.uiConversation, ui = services.uiSession
   if (!sessions || !conversation || !ui) {
@@ -230,10 +231,10 @@ export function installTransferBridge(
     }
     const editor = queryTarget('composerInput', card)
     if (!(editor instanceof HTMLElement)) { reportTransferStatus('snapshot'); return }
-    const source = snapshotGlyphs(editor)
-    if (!source) { reportTransferStatus('snapshot'); return }
     expireCandidates()
     if (candidates.length >= 2) { fallback(); return }
+    const source = snapshotGlyphs(editor, sourceLayout)
+    if (!source) { reportTransferStatus('snapshot'); return }
     const rect=card.getBoundingClientRect()
     const composer:ComposerCapture={firstSend:!sessionId || chat?.getSnapshot()?.order.length===0,box:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}}
     const candidate: Candidate = { composer, source, time: performance.now(), wallTime: Date.now(), pending: new Set(), observer: new MutationObserver(() => {}) }

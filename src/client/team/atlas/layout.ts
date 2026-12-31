@@ -118,9 +118,15 @@ export function layout(members: readonly TeamMember[], w: number, h: number) {
   const n = agents.length,
     cx = w / 2,
     cy = h / 2
-  const fan = (n <= 5 || (n <= 8 && h >= n * 39)) && agents.every((m) => m.parentId === lead?.id)
+  // A tall window can still have a very narrow team pane. Limit the vertical
+  // reach of the shared SVG and node positions before choosing a layout.
+  const reach = Math.min(h, w * 1.12)
+  const fan =
+    w >= 180 &&
+    (n <= 5 || (n <= 8 && reach >= n * 39)) &&
+    agents.every((m) => m.parentId === lead?.id)
   const width = Math.min(w - 18, 780),
-    height = Math.min(h - 16, n * 82)
+    height = Math.min(h - 16, Math.max(220, reach), n * clamp(w * 0.21, 44, 82))
   const x0 = cx - width / 2,
     y0 = cy - height / 2
   const rx = Math.max(50, Math.min(cx - clamp(26 + (w - 500) * 0.26, 26, 65), (cy - 28) * 1.65))
@@ -164,7 +170,7 @@ export function placeNodes(base: AtlasLayout, camera: Camera, focus?: string, me
   const { scale, x, y } = camera
   const { w, h, points, fan } = base
   const density = Math.sqrt((Math.min(w, h * 1.65) * Math.min(h, w)) / (points.length - 1)) * scale
-  const hub = clamp(Math.min(w, h) * 0.142, 36, 78)
+  const hub = Math.min(clamp(Math.min(w, h) * 0.142, 36, 78), (points[0]?.space ?? Infinity) * 1.2)
   const nodes = points.map((p) => {
     const member = members?.[p.index] ?? p.member
     const px = base.cx + (p.x - base.cx) * scale + x
@@ -225,9 +231,12 @@ export function labels(nodes: AtlasNode[], w: number, h: number, fan: boolean, f
       textWidth += char.charCodeAt(0) > 255 ? (fan ? 14 : 12) : (fan ? 8.8 : 7.55)
       if (textWidth >= 147) break
     }
-    const width = root ? 88 : clamp(textWidth, 42, 147)
+    // Keep the lead centred above its title even when its column is narrower
+    // than the regular 88px label. Zoomed-out-of-view nodes stay unlabelled.
+    const width = root && fan ? clamp((p.x - 3) * 2, 66, 88) : root ? 88 : clamp(textWidth, 42, 147)
     const height = root || (fan && p.level === 0) ? 39 : 22
-    const d = p.size / 2 + (root ? 15 : fan ? 12 : 9)
+    const gap = fan ? (w < 300 ? 8 : 12) : 9
+    const d = p.size / 2 + (root ? 15 : gap)
     const bottom = [p.x - width / 2, p.y + d],
       top = [p.x - width / 2, p.y - d - height]
     const right = [p.x + d, p.y - height / 2],
@@ -241,8 +250,8 @@ export function labels(nodes: AtlasNode[], w: number, h: number, fan: boolean, f
           : [right, bottom, top, left]
     let fallback: LabelBox | undefined
     for (const [x, y] of options as [number, number][]) {
-      const box = { x, y, w: fan && !root ? Math.min(width, w - x - 5) : width, h: height }
-      if (box.w < 42 || x < 3 || y < 2 || x + box.w > w - 2 || y + height > h - 2 || overlap(box)) continue
+      const box = { x, y, w: fan && !root ? Math.min(width, w - x - 3) : width, h: height }
+      if (box.w < 36 || x < 3 || y < 2 || x + box.w > w - 2 || y + height > h - 2 || overlap(box)) continue
       fallback ??= box
       if (
         relays.get(p.id)?.some((child) => {

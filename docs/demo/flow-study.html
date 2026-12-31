@@ -19,7 +19,7 @@ const titles={gather:'文字收束',flow:'牵出流动',consume:'流入目标',u
 function reset(){renderer?.dispose?.(stage);renderer=createFlowRenderer();renderer.enter(stage)}
 function setup(){
  renderer?.dispose?.(stage);stage?.root.remove();editor.style.opacity='1';landing.style.opacity='1';landing.parentElement.style.opacity='1'
- const source=snapshotGlyphs(editor),target=snapshotGlyphs(landing),rect=scene.getBoundingClientRect(),card=editor.closest('[data-composer-card]').getBoundingClientRect()
+ const source=snapshotGlyphs(editor,'runs'),target=snapshotGlyphs(landing),rect=scene.getBoundingClientRect(),card=editor.closest('[data-composer-card]').getBoundingClientRect()
  if(!source||!target)throw Error('样板文字测量失败')
  const root=document.createElement('div');root.className='lumina-transfer';const ink=document.createElement('div');ink.className='lumina-transfer-ink';const sourceLayer=document.createElement('div'),targetLayer=document.createElement('div');sourceLayer.className=targetLayer.className='lumina-transfer-layer';ink.append(sourceLayer,targetLayer);root.append(ink);scene.append(root)
  const nodes=(glyphs,layer)=>glyphs.map(g=>{const n=document.createElement('span');n.className='lumina-transfer-glyph';n.textContent=g.text;Object.assign(n.style,{font:g.font,color:g.color,letterSpacing:g.letterSpacing});layer.append(n);return n})

@@ -64,7 +64,7 @@ export const boardStyle = `
     --orbit: color-mix(in srgb, var(--lt-blue) 12%, transparent);
     --green: var(--lt-success); --red: var(--dsw-alias-state-danger-label, var(--lm-coral));
     --faint: var(--lt-muted);
-    height: clamp(290px, 57vh, 545px);
+    height: clamp(290px, min(57vh, 112cqw + 62px), 545px);
     border-radius: 16px;
     background: radial-gradient(ellipse at center, var(--lt-tint), transparent 78%);
   }

@@ -130,6 +130,7 @@ export function installComposerRibbon(themed = false): () => void {
   function schedule() {if(!disposed && !updateFrame) updateFrame=requestAnimationFrame(update)}
   const observer=new MutationObserver(records=>{
     if(records.every(record => record.target===canvas ||
+      (record.attributeName === 'data-phase' && (record.target as Element).classList.contains('lumina-transfer')) ||
       (record.type==='childList' && [...record.addedNodes,...record.removedNodes].every(node=>node===canvas)))) return
     schedule()
   })

@@ -5,6 +5,20 @@ import { transferCss, MASK } from '../src/client/effects/transfer/styles.ts'
 afterEach(()=>document.body.replaceChildren())
 const rect=(left:number,top:number,width:number,height:number)=>({left,top,width,height,right:left+width,bottom:top+height,x:left,y:top,toJSON(){}})
 describe('flow message handover',()=>{
+  it('cleans copied progress on a replacement without erasing host styles', () => {
+    const row = document.createElement('div')
+    row.style.color = 'blue'
+    const reveal = flowMessageReveal('one')
+    reveal.update(row, .3)
+    const replacement = row.cloneNode(true) as HTMLElement
+    reveal.update(replacement, .6)
+    reveal.dispose()
+    for (const node of [row, replacement]) {
+      expect(node.hasAttribute('data-lumina-flow-reveal')).toBe(false)
+      expect(node.style.getPropertyValue('--lumina-flow-progress')).toBe('')
+      expect(node.style.color).toBe('blue')
+    }
+  })
   it('lands on the near painted boundary, not the text centre',()=>{
     const bubble=document.createElement('div'),text=document.createElement('span');bubble.append(text);document.body.append(bubble)
     bubble.style.backgroundColor='rgb(220,230,250)';bubble.getBoundingClientRect=()=>rect(500,100,300,80)
@@ -23,6 +37,11 @@ describe('flow message handover',()=>{
     const style=document.createElement('style');style.textContent=transferCss();document.body.append(style)
     const row=document.createElement('div');row.textContent='真实消息';row.style.backgroundColor='rgb(220,230,250)';row.style.transform='translateX(2px)';row.setAttribute(MASK,'one');row.setAttribute('data-lumina-transfer-pending','');document.body.append(row)
     const reveal=flowMessageReveal('one');reveal.update(row,.45)
+    const mutations = new MutationObserver(() => {})
+    mutations.observe(row, { attributes: true })
+    reveal.update(row,.45)
+    expect(mutations.takeRecords()).toHaveLength(0)
+    mutations.disconnect()
     // jsdom does not resolve custom properties in opacity; browser fixture checks it.
     expect(row.style.getPropertyValue('--lumina-flow-progress')).toBe('0.45')
     expect(row.childElementCount).toBe(0);expect(row.textContent).toBe('真实消息')

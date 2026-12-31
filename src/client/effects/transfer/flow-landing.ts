@@ -6,8 +6,8 @@ const PROGRESS='--lumina-flow-progress'
 
 /** Enter the near boundary, keeping the ribbon out of the text's centre. */
 export function flowLandingPoint(element:HTMLElement,from:Point,visible?:{left:number;top:number;right:number;bottom:number}):Point {
-  const bounds=paintedAncestor(element).getBoundingClientRect()
-  const rect=visible ? {left:Math.max(bounds.left,visible.left),top:Math.max(bounds.top,visible.top),right:Math.min(bounds.right,visible.right),bottom:Math.min(bounds.bottom,visible.bottom)} : bounds
+  // snapshotSurface already intersected the painted bubble with all clipping ancestors.
+  const rect=visible ?? paintedAncestor(element).getBoundingClientRect()
   const cx=(rect.left+rect.right)/2,cy=(rect.top+rect.bottom)/2
   const inset=Math.min(18,(rect.right-rect.left)*.15)
   const height=rect.bottom-rect.top
@@ -21,9 +21,16 @@ export function flowMessageReveal(id:string) {
   const owned=new Map<HTMLElement,{attribute:string|null;value:string;priority:string}>()
   return {
     update(node:HTMLElement,progress:number) {
-      if(!owned.has(node))owned.set(node,{attribute:node.getAttribute(FLOW_REVEAL),value:node.style.getPropertyValue(PROGRESS),priority:node.style.getPropertyPriority(PROGRESS)})
-      node.setAttribute(FLOW_REVEAL,id)
-      node.style.setProperty(PROGRESS,String(Math.max(0,Math.min(1,progress))))
+      const attribute = node.getAttribute(FLOW_REVEAL)
+      if (!owned.has(node)) {
+        // Our own progress on a cloned message is temporary, too.
+        owned.set(node, attribute === id
+          ? { attribute: null, value: '', priority: '' }
+          : { attribute, value: node.style.getPropertyValue(PROGRESS), priority: node.style.getPropertyPriority(PROGRESS) })
+      }
+      if (attribute !== id) node.setAttribute(FLOW_REVEAL, id)
+      const value=String(Math.max(0,Math.min(1,progress)))
+      if(node.style.getPropertyValue(PROGRESS)!==value)node.style.setProperty(PROGRESS,value)
     },
     dispose() {
       for(const [node,previous] of owned)if(node.getAttribute(FLOW_REVEAL)===id){

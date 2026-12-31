@@ -83,41 +83,67 @@ export function flowLight(ink: HTMLElement) {
   }))
   const glow = append(body, 'ellipse', { fill: bloom.url })
   const filament = append(body, 'path', { stroke: core.url })
-  const landing = append(svg, 'ellipse', { fill: bloom.url })
-  function lens(node: SVGEllipseElement, radius: number, spread: number, transform: string) {
-    node.setAttribute('rx', String(radius))
-    node.setAttribute('ry', String(spread))
-    node.setAttribute('transform', transform)
-  }
+  const landing = append(svg, 'ellipse', { fill: bloom.url, ry: '6', opacity: '0' })
+  const strokes = [...halo, { path: filament, width: 1.6 }]
+  // Parse one curve per frame. All nine strokes inherit the same CSS path;
+  // browsers without CSS path data keep the equivalent SVG attributes.
+  const sharedPath = typeof CSS !== 'undefined' && CSS.supports?.('d', 'path("M0 0L1 1")')
+  if (sharedPath) for (const { path } of strokes) path.style.setProperty('d', 'inherit')
+  let route: ReturnType<typeof flowRoute> | undefined
+  let x0 = NaN, y0 = NaN, x1 = NaN, y1 = NaN
+  let lastScale = NaN, lastOpacity = NaN, lastContact = 0
+  let lastStart = NaN, lastEnd = NaN, lastRadius = NaN, lastSpread = NaN
   return {
     draw(from: Point, to: Point, head: number, tail: number, time: number) {
-      const route = flowRoute(from, to)
+      if (!route || from.x !== x0 || from.y !== y0 || to.x !== x1 || to.y !== y1) {
+        x0 = from.x; y0 = from.y; x1 = to.x; y1 = to.y
+        route = flowRoute(from, to)
+        body.setAttribute('transform', route.transform)
+        landing.setAttribute('cx', String(x1))
+        landing.setAttribute('cy', String(y1))
+      }
       const fade = smooth(time / 100) * (1 - smooth((time - 375) / 144))
       const strength = .88 - .19 * smooth((route.length - 120) / 360)
       const visible = route.length * (head - tail) > .5
-      // First-send handoff places the origin before the first visible segment.
-      body.setAttribute('transform', route.transform)
-      body.setAttribute('opacity', visible ? String(strength * fade) : '0')
+      const opacity = visible ? strength * fade : 0
+      if (opacity !== lastOpacity) {
+        body.setAttribute('opacity', String(opacity))
+        lastOpacity = opacity
+      }
       if (visible) {
         const peak = .69 + .24 * smooth((time - 80) / 318)
         const arc = trace(route, tail, head, peak)
         const scale = Math.min(1, arc.length / 46) * (1 - .32 * smooth((time - 315) / 145))
-        for (const { path, width } of halo) {
-          path.setAttribute('d', arc.d)
-          path.setAttribute('stroke-width', String(width * scale))
+        if (sharedPath) body.style.setProperty('d', `path("${arc.d}")`)
+        else for (const { path } of strokes) path.setAttribute('d', arc.d)
+        if (scale !== lastScale) {
+          for (const { path, width } of strokes) path.setAttribute('stroke-width', String(width * scale))
+          lastScale = scale
         }
-        filament.setAttribute('d', arc.d)
-        filament.setAttribute('stroke-width', String(1.6 * scale))
         // Let only diffuse colour lead the moving peak.
-        aura.node.setAttribute('x1', String(arc.start))
-        aura.node.setAttribute('x2', String(arc.end))
-        core.node.setAttribute('x1', String(arc.start))
+        if (arc.start !== lastStart) {
+          aura.node.setAttribute('x1', String(arc.start))
+          core.node.setAttribute('x1', String(arc.start))
+          lastStart = arc.start
+        }
+        if (arc.end !== lastEnd) {
+          aura.node.setAttribute('x2', String(arc.end))
+          lastEnd = arc.end
+        }
         core.node.setAttribute('x2', String(arc.start + arc.length * (peak + .06)))
-        lens(glow, Math.min(45, arc.length * .28), Math.min(16 * scale, arc.length * .14), arc.pose)
+        const radius = Math.min(45, arc.length * .28), spread = Math.min(16 * scale, arc.length * .14)
+        if (radius !== lastRadius) glow.setAttribute('rx', String(radius))
+        if (spread !== lastSpread) glow.setAttribute('ry', String(spread))
+        lastRadius = radius
+        lastSpread = spread
+        glow.setAttribute('transform', arc.pose)
       }
       const contact = .45 * smooth((time - 365) / 48) * (1 - smooth((time - 413) / 117))
-      landing.setAttribute('opacity', String(contact))
-      if (contact) lens(landing, 10 + 16 * smooth((time - 365) / 165), 6, `translate(${to.x} ${to.y})`)
+      if (contact !== lastContact) {
+        landing.setAttribute('opacity', String(contact))
+        lastContact = contact
+      }
+      if (contact) landing.setAttribute('rx', String(10 + 16 * smooth((time - 365) / 165)))
     },
     dispose() { svg.remove() },
   }

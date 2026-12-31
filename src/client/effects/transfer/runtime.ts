@@ -21,7 +21,7 @@ import { FLIGHT_START, TRANSFER_TIME } from '../liquid-geometry.ts'
 import type { Point, TransferMode, TransferStage } from './types.ts'
 import { flowLandingPoint, flowMessageReveal } from './flow-landing.ts'
 import { composerHandoff, type ComposerHandoff } from './composer-handoff.ts'
-import { createFlowRenderer, FLOW_START, FLOW_TIME } from './flow.ts'
+import { createFlowRenderer, FLOW_START, FLOW_TIME, placeFlowSource } from './flow.ts'
 import { placeViewportOverlay, watchViewportScale } from '../../core/viewport.ts'
 import { createLiquidRenderer } from './liquid.ts'
 import { createDissolveRenderer } from './dissolve.ts'
@@ -60,9 +60,8 @@ export function runTransfer(
   const captured=request.source
   const firstLayout=mode==='flow' && request.composer?.firstSend ? request.composer : null
   let themeFlight: ReturnType<typeof observeClaudeFlight> | undefined
-  const source=mode==='flow'?{...captured,box:{...captured.box},glyphs:captured.glyphs.map(g=>({...g}))}:captured
-  const baseGlyphs=source.glyphs.map(g=>({...g}))
-  const baseBox={...source.box}
+  const source=mode==='flow'?{...captured}:captured
+  const baseBox=source.box
   const hub = center(source),baseHub={...hub}
   let sourceCard = source.element.closest(cssSelector('composerCard'))
   if(firstLayout && (!(sourceCard instanceof HTMLElement)||!sourceCard.isConnected)) {
@@ -105,6 +104,7 @@ export function runTransfer(
   targetLayer.className = 'lumina-transfer-layer'
   ink.append(sourceLayer, targetLayer)
   document.body.append(root)
+  let fontScale = 1
   const placeFlow = () => {
     if (mode !== 'flow') return
     const box = { x: origin.x, y: origin.y,
@@ -116,14 +116,15 @@ export function runTransfer(
     // Glyph positions and light paths are viewport pixels. Cancel ancestor zoom
     // inside the calibrated box, then restore the host's font scale only.
     ink.style.zoom = String(1 / scale)
-    for (const [nodes, glyphs] of [[stage.sourceNodes, source.glyphs], [stage.targetNodes, stage.copyGlyphs]] as const) {
-      nodes.forEach((node, i) => {
-        const font = glyphs[i]?.font.match(/([\d.]+)px/)
-        if (font) node.style.fontSize = `${Number(font[1]) * scale}px`
-        const spacing = parseFloat(glyphs[i]?.letterSpacing ?? '')
-        if (Number.isFinite(spacing)) node.style.letterSpacing = `${spacing * scale}px`
-      })
-    }
+    if (scale === fontScale) return
+    fontScale = scale
+    stage.sourceNodes.forEach((node, i) => {
+      const glyph = source.glyphs[i]!
+      const font = glyph.font.match(/([\d.]+)px/)
+      if (font) node.style.fontSize = `${Number(font[1]) * scale}px`
+      const spacing = parseFloat(glyph.letterSpacing)
+      if (Number.isFinite(spacing)) node.style.letterSpacing = `${spacing * scale}px`
+    })
   }
   card.setAttribute('data-lumina-transfer', id)
 
@@ -131,10 +132,11 @@ export function runTransfer(
   let flowHost:HTMLElement|null=null
   const masked = new Set<HTMLElement>()
   const mask = (node: HTMLElement) => {
-    if (!node.hasAttribute(MASK) || node.getAttribute(MASK) === id) {
-      node.setAttribute(MASK, id)
-      masked.add(node)
-    }
+    const owner = node.getAttribute(MASK)
+    if (owner !== null && owner !== id) return
+    if (owner === null) node.setAttribute(MASK, id)
+    // A replacement row can inherit our attributes without being in the set.
+    masked.add(node)
   }
   if ((source.element.innerText ?? source.element.textContent ?? '') === source.text) mask(source.element)
   const releaseSource = () => {
@@ -181,6 +183,7 @@ export function runTransfer(
   let targetMoved = false
   const started = performance.now()
   let handoff:ComposerHandoff|null=null
+  let pendingLanding: HTMLElement | null = null
   // The themed home already docks the composer. Its own FLIP animation briefly
   // reports an intermediate rect; keep the captured start and never translate twice.
   if(firstLayout && !themed)handoff=composerHandoff(firstLayout,card,started,(dx,dy,next,final)=>{
@@ -188,7 +191,6 @@ export function runTransfer(
       if(card.getAttribute('data-lumina-transfer')===id)card.removeAttribute('data-lumina-transfer')
       card=next;card.setAttribute('data-lumina-transfer',id)
     }
-    source.glyphs=baseGlyphs.map(g=>({...g,x:g.x+dx,y:g.y+dy}))
     hub.x=baseHub.x+dx;hub.y=baseHub.y+dy
     if(final){
       source.box={left:baseBox.left+dx,top:baseBox.top+dy,right:baseBox.right+dx,bottom:baseBox.bottom+dy}
@@ -220,7 +222,7 @@ export function runTransfer(
     stage.targetNodes = []
     stage.sourceNodes.length = 0
     stage.copyGlyphs.length = 0
-    source.glyphs.length = 0
+    source.glyphs = []
   }
   const stop = (code: Parameters<typeof reportTransferStatus>[0] = 'canceled') => {
     if (!disposed) reportTransferStatus(code)
@@ -253,16 +255,18 @@ export function runTransfer(
       handoff?.update(now)
       if(!card.isConnected){stop();return}
       if(handoff?.waiting){
-        const pending=request.target()
-        if(pending)mask(bubbleHost(pending))
-        renderer.render(0,stage)
-        stage.root.dataset.phase='layout-handoff'
+        if (!pendingLanding?.isConnected) {
+          pendingLanding = request.target()
+          if (pendingLanding) mask(bubbleHost(pendingLanding))
+        }
+        placeFlowSource(stage)
+        if (root.dataset.phase !== 'layout-handoff') root.dataset.phase = 'layout-handoff'
         frame=requestMotionFrame(draw)
         return
       }
       // Frame budget guard: the liquid filter is the only expensive layer, so
       // it is dropped rather than letting the whole send animation stutter.
-      if (lastFrame !== 0) {
+      if (mode === 'liquid' && lastFrame !== 0) {
         const cost = now - lastFrame
         if (cost > 38) slowFrames += 1
         else slowFrames = Math.max(0, slowFrames - 1)
@@ -297,7 +301,7 @@ export function runTransfer(
           // bubble is gone before the animation reads as a send.
           const host=bubbleHost(next.element)
           mask(host)
-          if (mode === 'flow') {
+          if (mode === 'flow' && host !== flowHost) {
             flowHost = host
             messageReveal.update(host, 0)
             if (themed) themeFlight ??= observeClaudeFlight(source.text, mask)
@@ -312,11 +316,13 @@ export function runTransfer(
             for (const node of stage.targetNodes) node.style.opacity = '0'
             stage.origin.x = Math.max(0, Math.min(source.box.left, next.box.left) - pad)
             stage.origin.y = Math.max(0, Math.min(source.box.top, edge.y, next.box.top) - pad)
-            root.style.left = `${stage.origin.x + scrollX}px`
-            root.style.top = `${stage.origin.y + scrollY}px`
-            root.style.width = `${Math.min(innerWidth - stage.origin.x, Math.max(source.box.right, next.box.right) - stage.origin.x + pad)}px`
-            root.style.height = `${Math.min(innerHeight - stage.origin.y, Math.max(source.box.bottom, next.box.bottom) - stage.origin.y + pad)}px`
-            placeFlow()
+            if (mode === 'flow') placeFlow()
+            else {
+              root.style.left = `${stage.origin.x + scrollX}px`
+              root.style.top = `${stage.origin.y + scrollY}px`
+              root.style.width = `${Math.min(innerWidth - stage.origin.x, Math.max(source.box.right, next.box.right) - stage.origin.x + pad)}px`
+              root.style.height = `${Math.min(innerHeight - stage.origin.y, Math.max(source.box.bottom, next.box.bottom) - stage.origin.y + pad)}px`
+            }
           }
         } else if (stage.target && (moved || !stage.target.element.isConnected) && t >= landingStart) {
           stop(); return

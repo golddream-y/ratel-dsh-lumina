@@ -118,6 +118,26 @@ describe('light flow transfer', () => {
     expect(body.getAttribute('opacity')).toBe('0')
     light.dispose()
   })
+  it('keeps the landing dark during handoff and updates fixed geometry only on movement', () => {
+    const ink = document.createElement('div')
+    const light = flowLight(ink)
+    const landing = ink.querySelector('svg > ellipse')!
+    expect(landing.getAttribute('opacity')).toBe('0')
+    const draw = (t: number, x: number) => {
+      const { head, tail } = flowWindow(t)
+      light.draw({ x: 0, y: 0 }, { x, y: -300 }, head, tail, t)
+    }
+    draw(160, 400)
+    const changes = new MutationObserver(() => {})
+    changes.observe(ink, { attributes: true, subtree: true, attributeFilter: ['stroke-width', 'cx', 'cy', 'opacity', 'x1'] })
+    draw(200, 400)
+    expect(changes.takeRecords()).toHaveLength(0)
+    draw(220, 375)
+    expect(landing.getAttribute('cx')).toBe('375')
+    expect(ink.querySelector('[data-flow-part]')!.getAttribute('transform')).toBe(flowRoute({ x: 0, y: 0 }, { x: 375, y: -300 }).transform)
+    changes.disconnect()
+    light.dispose()
+  })
   it('keeps text coherent, finishes and removes every owned graphic', () => {
     const root=document.createElement('div'),ink=document.createElement('div'),sourceLayer=document.createElement('div'),targetLayer=document.createElement('div')
     const glyphs=[0,1,2].map(i=>({text:'字',x:20+i*15,y:300,width:15,height:20,font:'16px sans-serif',color:'black',letterSpacing:'normal'}))

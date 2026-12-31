@@ -1,6 +1,7 @@
 /** Production-bundle fixture, not a real-client acceptance test.
  * Optional verification runtime: LUMINA_PLAYWRIGHT_PATH. Output: LUMINA_EVIDENCE_DIR.
  */
+import { reactScript } from './fixture-react.mjs'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
@@ -27,7 +28,7 @@ try {
   page.on('pageerror', e => errors.push(String(e)))
   await page.route('http://lumina.test/**', r => r.fulfill({ contentType: 'text/html', body: html }))
   await page.goto('http://lumina.test')
-  await page.addScriptTag({ content: fs.readFileSync('node_modules/react/umd/react.production.min.js', 'utf8') })
+  await page.addScriptTag({ content: reactScript })
   await page.addScriptTag({ content: fs.readFileSync('lib/client.js', 'utf8') })
   await page.evaluate(() => {
     const plugin = registration.factory(s => s === 'react' ? React : { jsx: (t, p) => React.createElement(t, p), jsxs: (t, p) => React.createElement(t, p), Fragment: React.Fragment })

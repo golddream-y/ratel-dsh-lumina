@@ -105,6 +105,15 @@ try {
         locale: 'zh', view, openMember: id => { panel.dataset.opened = id },
       }))
     }
+    window.renderNarrowTasks = () => {
+      const tasks = ['接口', '下载', '校验'].map((subject, i) => ({
+        id: String(i), subject, blockedBy: i === 2 ? ['0', '1'] : i ? ['0'] : [], status: 'pending',
+      }))
+      root.render(React.createElement(Board, {
+        key: 'tasks', members: makeMembers(3), tasks, shared: true, locale: 'zh',
+        motion: false, view: { dependencies: true },
+      }))
+    }
     window.renderAtlasBoard(5, false)
   })
   const stage = board.locator('[data-lumina-atlas] .stage')
@@ -140,6 +149,51 @@ try {
   assert.equal(await stage.getAttribute('data-lm-playing'), null)
   assert.equal(await board.locator('.lt-profile .lt-link').count(), 0)
   console.log('Client board graph passed: live roster changes, hierarchy, name collisions and stale navigation')
+
+  // Resize the actual tab, leaving the desktop viewport unchanged.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1220, height: 950 })
+  const resize = async width => {
+    await board.evaluate((el, w) => {
+      el.parentElement.style.width = w + 'px'
+      el.scrollTop = 0
+    }, width)
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  }
+  await page.evaluate(() => window.renderAtlasBoard(5, false))
+  await stage.locator('[data-node]').nth(6).waitFor({ state: 'detached' })
+  for (const width of [210, 240, 280, 320, 432]) {
+    await resize(width)
+    assert.equal(await stage.locator('.caption').count(), 6, 'Fan labels at ' + width)
+    assert.ok(await stage.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      const silk = el.querySelector('.silk').getBoundingClientRect()
+      return silk.height <= box.width * 1.24 && [...el.querySelectorAll('.caption,.target')].every(node => {
+        const r = node.getBoundingClientRect()
+        return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom
+      })
+    }), 'Fan shape at ' + width)
+  }
+  await page.evaluate(() => window.renderAtlasBoard(8, false))
+  await stage.locator('[data-node]').nth(8).waitFor({ state: 'attached' })
+  for (const width of [432, 240, 432]) {
+    await resize(width)
+    assert.equal(await stage.getAttribute('data-layout'), width === 240 ? 'radial' : 'fan')
+  }
+  await page.evaluate(() => window.renderNarrowTasks())
+  const jobs = board.locator('.lt-job')
+  await jobs.last().click()
+  for (const width of [240, 280, 432, 260]) {
+    await resize(width)
+    assert.equal(await board.locator('.lt-diagram path[marker-end]').count(), 3)
+    assert.ok(await board.locator('.lt-diagram').evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.equal(await jobs.last().getAttribute('aria-pressed'), 'true')
+    const [a, b, c] = await jobs.evaluateAll(items => items.map(el => [el.offsetLeft, el.offsetTop]))
+    const [forward, fixed] = width === 432 ? [0, 1] : [1, 0]
+    assert.ok(a[forward] < b[forward] && b[forward] < c[forward])
+    assert.ok(a[fixed] === b[fixed] && b[fixed] === c[fixed])
+  }
+  console.log('Narrow sidebar passed: complete fan, radial fallback, task orientation and selection')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -36,6 +36,7 @@ export function installSendTransfer(
     bridge = installTransferBridge(
       services,
       (request: TransferRequest) => runTransfer(request, mode, intensity, themed),
+      mode === 'flow' ? 'runs' : 'glyphs',
     )
   } catch {
     reportTransferStatus('failed')

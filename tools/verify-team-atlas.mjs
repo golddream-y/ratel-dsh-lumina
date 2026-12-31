@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { createRequire } from 'node:module'
 import { renderAtlas } from './build-team-atlas.mjs'
 import { makeMembers } from '../docs/demo/team-atlas/fixtures.js'
-import { layout, placeNodes } from '../src/client/team/atlas/layout.ts'
+import { labels, layout, placeNodes } from '../src/client/team/atlas/layout.ts'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.LUMINA_PLAYWRIGHT_PATH || 'playwright')
@@ -11,6 +11,9 @@ const home = { scale: 1, x: 0, y: 0 }
 let layouts = 0
 for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 50, 150]) {
   for (const [w, h] of [
+    [182, 236],
+    [212, 488],
+    [252, 290],
     [280, 275],
     [425, 330],
     [920, 600],
@@ -23,10 +26,15 @@ for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 50, 150]) {
       }
       const base = layout(members, w, h)
       const singleLevel = members.slice(1).every((m) => m.parentId === members[0].id)
-      assert.equal(base.fan, singleLevel && (count <= 5 || (count <= 8 && h >= count * 39)))
+      const fits = count <= 5 || (count <= 8 && Math.min(h, w * 1.12) >= count * 39)
+      assert.equal(base.fan, singleLevel && fits)
       if (scene === 'restart' && count >= 3) assert.equal(members.filter((m) => m.status === 'running').length, 3)
       layouts++
       const nodes = placeNodes(base, home)
+      if (base.fan) {
+        assert.equal(labels(nodes, w, h, true).size, nodes.length, 'Missing label at ' + [count, scene, w])
+        assert(base.height <= Math.max(220, w * 1.12))
+      }
       assert.equal(new Set(nodes.map((n) => n.id)).size, count + 1)
       for (const p of nodes) {
         assert(p.x >= 0 && p.x < w && p.y >= 0 && p.y < h)

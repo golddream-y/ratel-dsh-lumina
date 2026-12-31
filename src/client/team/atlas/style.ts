@@ -261,7 +261,7 @@ export const atlasStyle = `
       0 0 4px var(--paper);
     color: var(--muted);
   }
-  .point .caption span {
+  .point .caption :is(span, small) {
     overflow: hidden;
     text-overflow: ellipsis;
   }

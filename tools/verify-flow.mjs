@@ -54,7 +54,7 @@ try {
         sourceGlyphs: [...(source?.children ?? [])].map(n => n.style.transform),
         targetGlyphs: [...(target?.children ?? [])].map(n => n.style.transform),
         targetGlyphOpacity: [...(target?.children ?? [])].map(n => n.style.opacity),
-        materialPath: root?.querySelector('[data-flow-part] path')?.getAttribute('d'),
+        materialPath: root && getComputedStyle(root.querySelector('[data-flow-part] path')).d,
         crest: root?.querySelector('[data-flow-part] ellipse')?.getAttribute('transform'), head: root?.dataset.flowHead, tail: root?.dataset.flowTail, connected: root?.dataset.liquidConnected,
         messageOpacity: document.querySelector('.row')?getComputedStyle(document.querySelector('.row')).opacity:null,
         messageBackground: document.querySelector('.bubble')?getComputedStyle(document.querySelector('.bubble')).backgroundColor:null,
@@ -75,6 +75,7 @@ try {
   assert.deepEqual(at(510).targetGlyphs, at(580).targetGlyphs)
   assert(Number(at(160).head)>Number(at(160).tail))
   assert(Number(at(420).tail)>0)
+  assert.match(at(160).materialPath, /^path\(/)
   assert.notEqual(at(160).materialPath,at(280).materialPath)
   assert.notEqual(at(280).crest,at(420).crest)
   assert.equal(at(600).mode, undefined)
@@ -86,8 +87,29 @@ try {
   const cleanup = await page.evaluate(() => ({ overlays: document.querySelectorAll('.lumina-transfer').length, masks: document.querySelectorAll('[data-lumina-transfer-mask]').length, styles: document.querySelectorAll('style[data-plugin="ratel-lumina"]').length }))
   assert.deepEqual(cleanup, { overlays: 0, masks: 0, styles: 0 })
   assert.equal(errors.length, 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await boot()
+  const message = '多行文本的光迹'.repeat(30)
+  const lines = await page.locator('[data-composer-input]').evaluate((el, text) => {
+    el.textContent = text
+    const range = document.createRange()
+    range.selectNodeContents(el.firstChild)
+    return range.getClientRects().length
+  }, message)
+  await page.locator('#send').click()
+  await page.evaluate(() => advance(0))
+  const runs = await page.locator('.lumina-transfer-glyph').allTextContents()
+  assert.ok(lines > 1)
+  assert.equal(runs.length, lines)
+  assert.equal(runs.join(''), message)
+  await page.evaluate(() => advance(240))
+  const paths = await page.locator('[data-flow-part] path').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).d))
+  assert.ok(paths.length > 1 && paths.every(d => d === paths[0] && d.startsWith('path(')))
+  await page.evaluate(() => advance(600))
+  assert.equal(await page.locator('.lumina-transfer,[data-lumina-transfer-mask]').count(), 0)
+  await page.evaluate(() => cleanups.forEach(fn => fn?.()))
   const boundaries = []
-  for (const kind of ['resize', 'zoom', 'reduced', 'missing', 'replace-message', 'blur']) {
+  for (const kind of ['resize', 'zoom', 'reduced', 'missing', 'replace-message', 'clone-message', 'blur']) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await boot()
     await page.locator('#send').click()
@@ -96,12 +118,14 @@ try {
     } else {
       await page.evaluate(() => { advance(0); advance(480) })
       assert.equal(await page.locator('.lumina-transfer[data-mode="flow"]').count(), 1)
-      if(kind==='replace-message'){
-        await page.evaluate(()=>{
+      if(kind==='replace-message'||kind==='clone-message'){
+        await page.evaluate(kind=>{
           const previous=document.querySelector('.row'),next=previous.cloneNode(true)
-          next.removeAttribute('data-lumina-transfer-mask');next.removeAttribute('data-lumina-flow-reveal');next.removeAttribute('data-lumina-transfer-pending');next.style.removeProperty('--lumina-flow-progress')
+          if (kind === 'replace-message') {
+            next.removeAttribute('data-lumina-transfer-mask');next.removeAttribute('data-lumina-flow-reveal');next.removeAttribute('data-lumina-transfer-pending');next.style.removeProperty('--lumina-flow-progress')
+          }
           previous.replaceWith(next);advance(510)
-        })
+        }, kind)
         assert(Number(await page.locator('.row').evaluate(node=>getComputedStyle(node).opacity))>0)
         assert.equal(await page.locator('.lumina-transfer-layer').nth(1).locator('span').count(),0)
         await page.evaluate(()=>cleanups.forEach(fn=>fn?.()))

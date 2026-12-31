@@ -110,8 +110,10 @@ function project(tasks: readonly TeamTask[], members: readonly TeamMember[], zh:
   return { items, index, directory }
 }
 
-/** Kahn layers keep every confirmed prerequisite to the left of the task it enables. */
-function layout(items: Item[]) {
+const taskColumn = 98
+
+/** Kahn layers run left to right, or top to bottom if that fits more of the graph. */
+function layout(items: Item[], capacity: number) {
   if (items.length > 16 || items.reduce((sum, t) => sum + t.upstream.length, 0) > 20) return null
   const indegree = new Map(items.map(item => [item, item.upstream.length]))
   const isolated = items.filter(t => !t.upstream.length && !t.next.length)
@@ -129,33 +131,58 @@ function layout(items: Item[]) {
   }
   // Do not draw plausible-looking paths for cycles or an unreadably dense graph.
   if (layers.flat().length + isolated.length !== items.length || layers.length > 5) return null
-  const cols = layers.length || Math.min(3, isolated.length)
-  const rows = layers.reduce((max, layer) => Math.max(max, layer.length), 0)
+  const breadth = layers.reduce((max, layer) => Math.max(max, layer.length), 0)
+  const vertical = layers.length > capacity && breadth < layers.length
+  const cols = (vertical ? breadth : layers.length) || Math.min(3, capacity, isolated.length)
+  const rows = vertical ? layers.length : breadth
   const positions = new Map<Item, { x: number, y: number }>()
-  const rowH = 108, pad = 32
+  const rowH = 108, pad = vertical ? 6 : 32
   layers.forEach((column, x) => column.forEach((item, row) => {
-    positions.set(item, { x: x + .5, y: pad + (row + .5) * rowH * rows / column.length })
+    positions.set(item, vertical
+      ? { x: (row + .5) * cols / column.length, y: pad + (x + .5) * rowH }
+      : { x: x + .5, y: pad + (row + .5) * rowH * rows / column.length })
   }))
   isolated.forEach((item, i) => {
     const count = Math.min(cols, isolated.length - Math.floor(i / cols) * cols)
     positions.set(item, { x: (i % cols + .5) * cols / count, y: pad + (rows + Math.floor(i / cols) + .5) * rowH })
   })
-  // Use the top gutter for one long edge. Several edges sharing it would
+  // Use the outside gutter for one long edge. Several edges sharing it would
   // look like a single, incorrect dependency, so show the direct links instead.
   let bypass = false
   for (const to of items) for (const from of to.upstream) {
-    if (positions.get(to)!.x - positions.get(from)!.x <= 1) continue
+    const a = positions.get(from)!, b = positions.get(to)!
+    if (vertical ? b.y - a.y <= rowH : b.x - a.x <= 1) continue
     if (bypass) return null
     bypass = true
   }
-  return { cols, rows, height: pad + (rows + Math.ceil(isolated.length / cols)) * rowH, positions }
+  return { cols, rows, vertical, rowH, height: pad + (rows + Math.ceil(isolated.length / cols)) * rowH, positions }
 }
 
 function Dependencies({ items, selected, select, zh }: {
   items: Item[], selected?: string, select: (id: string) => void, zh: boolean
 }) {
   const marker = useId()
-  const graph = useMemo(() => items.length ? layout(items) : null, [items])
+  const panel = useRef<HTMLDivElement>(null)
+  const [capacity, setCapacity] = useState(5)
+  const graph = useMemo(() => items.length ? layout(items, capacity) : null, [items, capacity])
+  const showingGraph = !!graph
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const measure = () => {
+      const width = el.clientWidth
+      if (width) setCapacity(Math.max(1, Math.min(5, Math.floor(width / taskColumn))))
+    }
+    const win = el.ownerDocument.defaultView
+    const observer = win?.ResizeObserver && new win.ResizeObserver(measure)
+    observer?.observe(el)
+    if (!observer) win?.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer?.disconnect()
+      win?.removeEventListener('resize', measure)
+    }
+  }, [showingGraph])
   if (!items.length) return null
   if (!graph) {
     const focus = items.find(item => item.task.id === selected) ?? items.find(item => item.upstream.length || item.next.length) ?? items[0]!
@@ -172,8 +199,8 @@ function Dependencies({ items, selected, select, zh }: {
   const { cols, height, positions } = graph
   // Keep node endpoints in the same coordinate system as the connectors on resize.
   const width = cols * 150
-  return <div className="lt-diagram">
-    <div style={{ minWidth: cols * 98, height }}>
+  return <div className="lt-diagram" ref={panel}>
+    <div style={{ minWidth: cols * taskColumn, height }}>
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
         <defs><marker id={marker} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
           <path d="M1 1 6 4 1 7" fill="none" stroke="context-stroke" strokeWidth="1.4" />
@@ -184,7 +211,14 @@ function Dependencies({ items, selected, select, zh }: {
           // Follow the gutters between columns before crossing above row one.
           const start = 150 * a.x + 75, end = 150 * b.x - 75
           let path = `M${x1} ${a.y} C${x1+18} ${a.y} ${x2-18} ${b.y} ${x2} ${b.y}`
-          if (b.x - a.x > 1 && graph.rows === 1) {
+          if (graph.vertical) {
+            const x = 150 * a.x, next = 150 * b.x
+            const top = a.y + 40, bottom = b.y - 43
+            // Leave parallel tasks unobstructed when skipping a layer.
+            path = b.y - a.y <= graph.rowH
+              ? `M${x} ${top} C${x} ${top+16} ${next} ${bottom-16} ${next} ${bottom}`
+              : `M${x+24} ${top} q0 14 12 14 H${width-15} q10 0 10 10 V${bottom-21} q0 10 -10 10 H${next+36} q-12 0 -12 11`
+          } else if (b.x - a.x > 1 && graph.rows === 1) {
             path = `M${150*a.x} ${a.y-40} C${150*a.x} 4 ${150*b.x} 4 ${150*b.x} ${b.y-43}`
           } else if (b.x - a.x > 1) {
             path = `M${150*a.x} ${a.y-40} V${a.y-41} Q${150*a.x} ${a.y-48} ${start-10} ${a.y-48}`
