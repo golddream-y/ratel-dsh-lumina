@@ -130,7 +130,7 @@ try {
   await button('DSH 默认').click()
   const webgpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))
   if (webgpu) {
-    await opacity(.36)
+    await opacity(.5)
     await page.waitForTimeout(2600)
     await shot('dsh-idle')
   }
@@ -139,7 +139,7 @@ try {
     await opacity(1)
     await shot('dsh-focused')
     await page.locator('.send-greeting').click()
-    await opacity(.36)
+    await opacity(.5)
     await input.click()
   }
   // Native first send moves the composer and leaves just a brief glint.

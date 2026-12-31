@@ -45,7 +45,7 @@ A blue and coral orb with a trail of light marks an active session. Labels flag 
 
 ## Make development more fun
 
-In the [new chat preview](https://golddream-y.github.io/ratel-dsh-lumina/#send), a faint ribbon drifts almost imperceptibly in both the default DSH theme and Claude Style. Focus the composer and the ribbon brightens and picks up speed. In Claude Style, a warm highlight also sweeps along it once. Click away and the ribbon dims and slows again.
+Open a [new chat](https://golddream-y.github.io/ratel-dsh-lumina/#send) in the default DSH theme or Claude Style and a faint ribbon drifts across the page. Focus the composer and the ribbon brightens and picks up speed. In Claude Style, a warm highlight also sweeps along it once. Click away and the ribbon dims and slows again.
 
 <p align="center">
   <picture>

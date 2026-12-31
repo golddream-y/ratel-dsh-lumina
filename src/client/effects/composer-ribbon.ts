@@ -25,7 +25,6 @@ export function installComposerRibbon(themed = false): () => void {
   let disposed=false,phase=0,sessionKey: string|undefined
   let renderer: RibbonRenderer | null=null, initializing=false, unavailable=false
   let generation=0, dark=false, blurred=false, resting=false
-  const idleOpacity = themed ? RIBBON_FLOW.claudeIdleOpacity : RIBBON_FLOW.glassIdleOpacity
   let activity=1, age=0, focusedAt: number | undefined
   let anchors: Element[]=[]
   const releaseRenderer=()=>{
@@ -124,7 +123,7 @@ export function installComposerRibbon(themed = false): () => void {
     renderer?.refreshPalette?.()
     if(!placeViewportOverlay(canvas,bounds)) {releaseRenderer();return}
     if(!renderer) {initialize();return}
-    const opacity=resting ? String(idleOpacity) : '1'
+    const opacity=resting ? String(RIBBON_FLOW.idleOpacity) : '1'
     if(canvas.style.opacity!==opacity) canvas.style.opacity=opacity
     queueDraw()
   }

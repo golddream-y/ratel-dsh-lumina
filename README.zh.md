@@ -45,7 +45,7 @@
 
 ## 让开发变得更有趣
 
-在[新会话原型](https://golddream-y.github.io/ratel-dsh-lumina/#send)里，DSH 默认主题和 Claude Style 都有一抹淡淡的光绸，流动得很慢。点进输入框，光绸变亮、加速。使用 Claude Style 时，还会有一道暖光沿绸面掠过。移开焦点，光绸又恢复轻缓的节奏。
+在 DSH 默认主题和 Claude Style 下，打开[新会话](https://golddream-y.github.io/ratel-dsh-lumina/#send)就能看到一抹缓慢流动的光绸。点进输入框，光绸变亮、加速。使用 Claude Style 时，还会有一道暖光沿绸面掠过。移开焦点，光绸又恢复轻缓的节奏。
 
 <p align="center">
   <picture>

@@ -35,8 +35,7 @@ it.each([true, false])('drifts before focus, accelerates and eases back without 
   dispose = installComposerRibbon(themed)
   await settle()
   const canvas = document.querySelector<HTMLCanvasElement>('.lumina-composer-ribbon')!
-  const idle = themed ? '0.5' : '0.36'
-  expect(canvas.style.opacity).toBe(idle)
+  expect(canvas.style.opacity).toBe('0.5')
   expect(document.activeElement).not.toBe(input)
   let now = 0
   const tick = (ms = 50) => {
@@ -80,7 +79,7 @@ it.each([true, false])('drifts before focus, accelerates and eases back without 
   expect(sweep()).toBe(themed ? 1 : undefined)
   input.blur()
   await settle()
-  expect(canvas.style.opacity).toBe(idle)
+  expect(canvas.style.opacity).toBe('0.5')
   for (let i = 0; i < 16; i++) tick()
   const resting = tick(125)
   expect(tick(125)-resting).toBeCloseTo(.14*.125, 5)
